@@ -1,4 +1,6 @@
 
+<img width="500" height="500" alt="hououin-logo" src="https://github.com/user-attachments/assets/354e85f8-faac-46aa-86f7-4201eaa1532d" />
+
 # hououin
 
 A whole shell inside a pill, built with [beefsizzle's fork](https://github.com/beefsizzle/amane) of [amane](https://github.com/MystiaFin/amane): workspaces, clock, music, notifications, a launcher, a control center, lock screen, wallpaper and settings, all reached through one pill at the top of the screen.
