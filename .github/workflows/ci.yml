@@ -28,13 +28,13 @@ jobs:
 
       # o fork do beefsizzle, no commit com que o hououin foi testado
       - name: Instalar o amane
-        run: cargo install --git https://github.com/beefsizzle/amane --rev 0bacae9e5195e03d9d43e939157aef6e4b9aadcc amane --locked
+        run: cargo install --git https://github.com/beefsizzle/amane --rev 0bacae9e5195e03d9d43e939157aef6e4b9aadcc amane-cli --locked
 
-      - name: Gerar o projeto
-        run: amane target .
+      - name: Compilar
+        run: amane target . && amane compile
 
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --manifest-path "$HOME/.cache/amane/project/Cargo.toml" --all-targets -- -D warnings
 
       - name: Testes
-        run: dbus-run-session -- cargo test
+        run: dbus-run-session -- cargo test --manifest-path "$HOME/.cache/amane/project/Cargo.toml"
