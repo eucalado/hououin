@@ -1,8 +1,15 @@
+<img width="2000" height="2000" alt="hououin-logo" src="https://github.com/user-attachments/assets/f159df87-c499-420a-a227-517ce50387c2" />
+
 # hououin
 
 A whole shell inside a pill, built with [beefsizzle's fork](https://github.com/beefsizzle/amane) of [amane](https://github.com/MystiaFin/amane): workspaces, clock, music, notifications, a launcher, a control center, lock screen, wallpaper and settings, all reached through one pill at the top of the screen.
 
 > Greeter: the exchange directory is `/run/hououin-greeter/incoming` (or `$HOUOUIN_GREETER_INCOMING`) and the expected sync program is `hououin-greeter-sync`, which publishes to `/var/lib/hououin-greeter/live/`.
+
+## Showcase
+
+https://github.com/user-attachments/assets/ad0e29a6-3bb4-4ed6-bf4e-9ece79a8e6a5
+
 
 ## Install
 
