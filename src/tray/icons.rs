@@ -128,7 +128,9 @@ pub(super) fn pixmap(value: &Value) -> Option<PathBuf> {
 
     // de ARGB para RGBA
     let rgba: Vec<u8> = data
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|pixel| [pixel[1], pixel[2], pixel[3], pixel[0]])
         .collect();
 
