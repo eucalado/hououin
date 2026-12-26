@@ -2,8 +2,8 @@
 use std::env;
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Condvar, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -11,14 +11,26 @@ use amane::Service;
 
 pub const BARS: usize = 34;
 
-static WANTED: AtomicBool = AtomicBool::new(false);
+static WANTED: Mutex<bool> = Mutex::new(false);
+static OPENED: Condvar = Condvar::new();
 
 pub fn set_wanted(wanted: bool) {
-    WANTED.store(wanted, Ordering::Relaxed);
+    *crate::resilient::lock(&WANTED) = wanted;
+
+    if wanted {
+        OPENED.notify_all();
+    }
 }
 
 fn wanted() -> bool {
-    WANTED.load(Ordering::Relaxed)
+    *crate::resilient::lock(&WANTED)
+}
+
+// dorme, sem acordar à toa, até alguém querer o espectro
+fn wait_until_wanted() {
+    let wanted = crate::resilient::lock(&WANTED);
+
+    drop(OPENED.wait_while(wanted, |wanted| !*wanted).unwrap_or_else(PoisonError::into_inner));
 }
 
 #[derive(Default)]
@@ -37,11 +49,7 @@ impl Service for Spectrum {
         let mut backoff = crate::resilient::Backoff::new(Duration::from_secs(1), Duration::from_secs(30));
 
         loop {
-            thread::sleep(Duration::from_millis(100));
-
-            if !wanted() {
-                continue;
-            }
+            wait_until_wanted();
 
             let started = std::time::Instant::now();
             let failed = !run();

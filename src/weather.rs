@@ -2,7 +2,7 @@
 use std::env;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::sync::{Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use amane::Service;
@@ -142,7 +142,7 @@ impl Service for Weather {
                     };
             }
 
-            thread::sleep(Duration::from_millis(500));
+            wait(next.saturating_duration_since(Instant::now()));
         }
     }
 }
@@ -152,6 +152,27 @@ static REFRESH: AtomicBool = AtomicBool::new(false);
 
 pub fn refresh_now() {
     REFRESH.store(true, Ordering::Relaxed);
+    wake();
+}
+
+// há algo novo para olhar: o pedido de atualizar ou uma mudança nos ajustes
+static WOKEN: Mutex<bool> = Mutex::new(false);
+static WAKE: Condvar = Condvar::new();
+
+pub fn wake() {
+    *crate::resilient::lock(&WOKEN) = true;
+    WAKE.notify_all();
+}
+
+// dorme até a próxima busca, ou até `wake`; um aviso que chegou antes não se perde
+fn wait(timeout: Duration) {
+    let woken = crate::resilient::lock(&WOKEN);
+
+    let (mut woken, _) = WAKE
+        .wait_timeout_while(woken, timeout, |woken| !*woken)
+        .unwrap_or_else(PoisonError::into_inner);
+
+    *woken = false;
 }
 
 // o que os ajustes pedem: o nome do lugar, as coordenadas (se escritas), a unidade e o intervalo
@@ -351,6 +372,16 @@ mod tests {
         let wanted = Wanted { city: String::new(), coordinates: Some((-8.05, -34.88)), fahrenheit: false, interval: Duration::from_secs(60) };
 
         assert_eq!(wanted.resolve(), Some(("Local".to_string(), -8.05, -34.88)));
+    }
+
+    #[test]
+    fn a_wake_before_the_wait_is_not_lost() {
+        wake();
+
+        let started = Instant::now();
+        wait(Duration::from_secs(30));
+
+        assert!(started.elapsed() < Duration::from_secs(5));
     }
 
     #[test]

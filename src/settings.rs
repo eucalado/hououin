@@ -183,6 +183,9 @@ pub fn look(index: usize) -> f32 {
 }
 
 fn publish(values: &HashMap<String, String>, revision: u64) {
+    // o clima dorme até a próxima busca: o lugar, a unidade ou o intervalo podem ter mudado
+    crate::weather::wake();
+
     for (index, key) in LOOK.iter().enumerate() {
         let value: f32 = values.get(*key).and_then(|text| text.parse().ok()).unwrap_or(1.0);
 
