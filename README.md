@@ -1,4 +1,3 @@
-<img width="2000" height="2000" alt="hououin-logo" src="https://github.com/user-attachments/assets/f159df87-c499-420a-a227-517ce50387c2" />
 
 # hououin
 
@@ -8,8 +7,7 @@ A whole shell inside a pill, built with [beefsizzle's fork](https://github.com/b
 
 ## Showcase
 
-https://github.com/user-attachments/assets/ad0e29a6-3bb4-4ed6-bf4e-9ece79a8e6a5
-
+https://github.com/user-attachments/assets/0046baee-5b02-4803-acae-8817225a9d5c
 
 ## Install
 
