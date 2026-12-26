@@ -1,5 +1,6 @@
-
-<img width="500" height="500" alt="hououin-logo" src="https://github.com/user-attachments/assets/354e85f8-faac-46aa-86f7-4201eaa1532d" />
+<p align="center">
+<img width="300" height="300" alt="hououin-logo" src="https://github.com/user-attachments/assets/354e85f8-faac-46aa-86f7-4201eaa1532d" />
+</p>
 
 # hououin
 
