@@ -1,0 +1,40 @@
+# testes e lint a cada push e pull request.
+# O hououin compila pelo `amane` (que gera o Cargo.toml), então o CI instala o CLI e roda os mesmos passos.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependências do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus build-essential pkg-config libwayland-dev libxkbcommon-dev libdbus-1-dev libfontconfig-dev libfreetype-dev libexpat1-dev libvulkan-dev libpulse-dev libpam0g-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      # o fork do beefsizzle, no commit com que o hououin foi testado
+      - name: Instalar o amane
+        run: cargo install --git https://github.com/beefsizzle/amane --rev 0bacae9e5195e03d9d43e939157aef6e4b9aadcc amane --locked
+
+      - name: Gerar o projeto
+        run: amane target .
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Testes
+        run: dbus-run-session -- cargo test

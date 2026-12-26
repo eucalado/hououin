@@ -1,0 +1,4 @@
+# compilação, e o que o `amane target` gera nesta pasta (tem caminhos da sua máquina)
+/target/
+/Cargo.toml
+/Cargo.lock
