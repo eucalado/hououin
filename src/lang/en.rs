@@ -472,4 +472,7 @@ pub const EN: &[(&str, &str)] = &[
     ("Centralizar", "Center"),
     ("Sem conexão com o Umbriel", "No connection to Umbriel"),
     ("O Umbriel recusou o ajuste", "Umbriel refused the setting"),
+    ("Apps", "Apps"),
+    ("Calendário", "Calendar"),
+    ("Controles", "Controls"),
 ];

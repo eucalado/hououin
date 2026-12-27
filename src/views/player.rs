@@ -8,7 +8,6 @@ use super::label;
 use super::music::{Button, icon};
 use crate::art;
 use crate::cava::{BARS, Spectrum};
-use crate::playback;
 use crate::seek;
 use crate::theme;
 
@@ -228,176 +227,138 @@ fn spectrum() -> Rectangle {
 
 // ---------- aparência completa ----------
 
-const C_COVER: f32 = 136.0;
-const C_INFO: f32 = 424.0 - C_COVER - 12.0;
+const C_WIDTH: f32 = 424.0;
+const C_HEIGHT: f32 = super::panel::COMPLETE_BODY_HEIGHT;
+const C_COVER: f32 = 137.0;
+const C_MARGIN: f32 = 19.0;
+// a coluna da direita: começa depois da capa e vai até a margem de lá
+const C_LEFT: f32 = 176.0;
+const C_INFO: f32 = 227.0;
+// o espectro: da margem da capa ao fim da barra, apoiado perto do pé do cartão
+const C_SPECTRUM: f32 = 383.0;
+const C_BAR: f32 = 6.0;
+const C_BARS_HEIGHT: f32 = 77.0;
+const C_FLOOR: f32 = 267.0;
 
+// um cartão só: capa, título, barra com os tempos, três botões e o espectro embaixo
 pub fn complete() -> Rectangle {
-    let body = Rectangle::new().width(424.0).height(260.0);
+    let card = Rectangle::new()
+        .width(C_WIDTH)
+        .height(C_HEIGHT)
+        .radius(theme::round_menus(16.0))
+        .fill(theme::chip_shell(theme::surface()))
+        .border(theme::outline_width(), theme::outline());
+
     let media = Media::read();
 
     let Some(player) = media.active() else {
-        return body
-            .radius(theme::round_menus(18.0))
-            .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
-            .align_child(Center, Center)
-            .child(label("Nada tocando", 13.0).color(theme::muted()));
+        return card.align_child(Center, Center).child(label("Nada tocando", 13.0).color(theme::muted()));
     };
 
-    let name = player.name().to_string();
-    let extra = playback::extra(&name);
-
-    let cover = Rectangle::new().width(C_COVER).height(C_COVER).radius(theme::round_menus(20.0));
+    let cover = Rectangle::new().width(C_COVER).height(C_COVER).radius(theme::round_menus(16.0));
 
     let cover = match art::find(player.art_url()) {
-        Some(path) => cover.fill(Image::cover(path).thumbnail(272, 272)).clip(),
-        None => cover.fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline()).align_child(Center, Center).child(label("♪", 44.0).color(theme::accent())),
+        Some(path) => cover.fill(Image::cover(path).thumbnail(274, 274)).clip(),
+        None => cover
+            .fill(theme::hover())
+            .align_child(Center, Center)
+            .child(crate::glyph::fa(crate::fa::MUSIC, 44.0, 44.0, theme::surface())),
     };
 
     let title = if player.title().is_empty() { player.identity() } else { player.title() };
     let artist = if player.artist().is_empty() { player.identity() } else { player.artist() };
 
-    // o título (e o artista) dão lugar à lista de reprodução quando ela é aberta
-    let heading = if playback::list_open() {
-        playlist(&extra)
-    } else {
-        Rectangle::new().width(C_INFO).height(C_COVER - 20.0).align_child(Center, Center).child(
-            Column::new(children![wide_line(title, 15.0, theme::text()), wide_line(artist, 11.0, theme::muted())]).gap(2.0),
-        )
-    };
+    let (position, length) = (player.position(), player.length());
 
-    let info = Rectangle::new().width(C_INFO).height(C_COVER).child(
-        Column::new(vec![
-            Box::new(Rectangle::new().width(C_INFO).height(C_COVER - 20.0).child(heading)) as Box<dyn Widget>,
-            Box::new(seek_bar(player.name(), player.position(), player.length(), C_INFO)),
-        ])
-        .align(Center),
-    );
+    // transmissões ao vivo não têm duração: ficam sem os tempos
+    let (elapsed, total) = if length.is_zero() { (String::new(), String::new()) } else { (time(position), time(length)) };
 
-    let like = playback::liked(player.title(), player.artist());
-    let (liked_title, liked_artist) = (player.title().to_string(), player.artist().to_string());
+    let times = Row::new(children![
+        Rectangle::new().width(C_INFO / 2.0).height(12.0).align_child(Start, Center).child(label(&elapsed, 9.0).color(theme::muted())),
+        Rectangle::new().width(C_INFO / 2.0).height(12.0).align_child(amane::End, Center).child(label(&total, 9.0).color(theme::muted())),
+    ]);
 
-    let (shuffle_name, repeat_name, list_name) = (name.clone(), name.clone(), name.clone());
-    let _ = list_name;
-
-    let controls = Row::new(children![
-        tool(shuffle(extra.shuffle == Some(true)), extra.shuffle == Some(true), extra.shuffle.is_some())
-            .press_over(tool_base(extra.shuffle == Some(true)), move |_| playback::toggle_shuffle(&shuffle_name)),
-        tool(repeat(extra.repeat.as_deref()), extra.repeat.as_deref().is_some_and(|r| r != "None"), extra.repeat.is_some())
-            .press_over(tool_base(extra.repeat.as_deref().is_some_and(|r| r != "None")), move |_| playback::cycle_repeat(&repeat_name)),
-        control(Button::Previous, false).press_over(theme::hover(), |_| Media::previous()),
-        control(if player.playing() { Button::Pause } else { Button::Play }, true).press_over(theme::accent(), |_| Media::play_pause()),
-        control(Button::Next, false).press_over(theme::hover(), |_| Media::next()),
-        tool(list(), playback::list_open(), true).press_over(tool_base(playback::list_open()), |_| playback::toggle_list()),
-        tool(heart(like), like, true).press_over(tool_base(like), move |_| playback::toggle_like(&liked_title, &liked_artist)),
+    let buttons = Row::new(children![
+        round_button(Button::Previous, 31.0, false).press_over(theme::hover(), |_| Media::previous()),
+        round_button(if player.playing() { Button::Pause } else { Button::Play }, 40.0, true)
+            .press_over(theme::accent(), |_| Media::play_pause()),
+        round_button(Button::Next, 31.0, false).press_over(theme::hover(), |_| Media::next()),
     ])
-    .gap(10.0)
+    .gap(11.0)
     .align(Center);
 
-    let controls = Rectangle::new().width(424.0).height(44.0).align_child(Center, Center).child(controls);
+    let layers: Vec<Box<dyn Widget>> = vec![
+        Box::new(cover.translate(C_MARGIN, C_MARGIN)),
+        Box::new(track_line(title, 13.0, theme::text()).translate(C_LEFT, 40.0)),
+        Box::new(track_line(artist, 11.0, theme::muted()).translate(C_LEFT, 62.0)),
+        Box::new(seek_bar(player.name(), position, length, C_INFO).translate(C_LEFT, 90.0)),
+        Box::new(Rectangle::new().width(C_INFO).height(12.0).child(times).translate(C_LEFT, 105.0)),
+        Box::new(Rectangle::new().width(C_INFO).height(40.0).align_child(Center, Center).child(buttons).translate(C_LEFT, 124.0)),
+        Box::new(bars().translate(C_MARGIN, C_FLOOR - C_BARS_HEIGHT)),
+    ];
 
-    body.child(
-        Column::new(children![
-            Row::new(children![cover, info]).gap(12.0).align(Start),
-            controls,
-            spectrum_tall(),
-        ])
-        .gap(8.0),
-    )
+    card.child(amane::Stack::new(layers))
 }
 
-fn tool_base(on: bool) -> amane::Color {
-    if on { theme::hover() } else { amane::Color::TRANSPARENT }
+fn time(duration: Duration) -> String {
+    let seconds = duration.as_secs();
+
+    if seconds < 3600 {
+        format!("{}:{:02}", seconds / 60, seconds % 60)
+    } else {
+        format!("{}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60)
+    }
 }
 
-// um botão sem fundo; aceso (mais claro, com o acento) quando ligado e apagado quando o player não tem o recurso
-fn tool(icon: Vec<Box<dyn crate::glyph::Shape>>, on: bool, available: bool) -> Rectangle {
-    let _ = (on, available);
+// título e artista vêm do player: não passam pela tradução
+fn track_line(content: &str, size: f32, color: amane::Color) -> Rectangle {
+    let text = amane::Text::new(content).size(size).weight(amane::Weight::Light).color(color);
+    let fits = matches!(text.width(), Size::Fixed(width) if width <= C_INFO);
 
     Rectangle::new()
-        .width(30.0)
-        .height(30.0)
-        .radius(theme::round_pill(15.0))
-        .fill(tool_base(on))
+        .width(C_INFO)
+        .height(size + 6.0)
+        .align_child(Start, Center)
+        .child(if fits { text } else { text.elide() })
+}
+
+fn round_button(kind: Button, size: f32, main: bool) -> Rectangle {
+    let (fill, color) = if main { (theme::accent(), theme::surface()) } else { (theme::hover(), theme::text()) };
+
+    Rectangle::new()
+        .width(size)
+        .height(size)
+        .radius(size / 2.0)
+        .fill(fill)
         .cursor(Pointer)
         .align_child(Center, Center)
-        .opacity(if available { 1.0 } else { 0.35 })
-        .child(Rectangle::new().width(18.0).height(18.0).child(crate::glyph::Canvas::new().width(18.0).height(18.0).shapes(icon)))
+        .child(icon(kind, color))
 }
 
-fn wide_line(text: &str, size: f32, color: amane::Color) -> Rectangle {
-    let content = label(text, size).color(color);
-    let fits = matches!(content.width(), Size::Fixed(width) if width <= C_INFO);
+// as barras do espectro, alternando o acento e o tom suave
+fn bars() -> Rectangle {
+    let spectrum = Spectrum::read();
+    let area = Rectangle::new().width(C_SPECTRUM).height(C_BARS_HEIGHT);
 
-    Rectangle::new().width(C_INFO).height(size + 6.0).align_child(Center, Center).child(if fits { content } else { content.elide() })
-}
-
-// as faixas da lista (a atual é a que toca); sem lista, o motivo
-fn playlist(extra: &playback::Extra) -> Rectangle {
-    let area = Rectangle::new().width(C_INFO).height(C_COVER - 20.0);
-
-    if extra.tracks.is_empty() {
-        return area.align_child(Center, Center).child(label("Este player não expõe a lista de reprodução", 11.0).color(theme::muted()).elide());
+    if spectrum.missing {
+        return area.align_child(Center, Center).child(label("Instale o cava", 11.0).color(theme::muted()));
     }
 
-    let rows: Vec<Box<dyn Widget>> = extra
-        .tracks
-        .iter()
-        .map(|track| {
-            let (player, id) = (extra.player.clone(), track.id.clone());
+    let bars = (0..BARS)
+        .map(|index| {
+            let level = f32::from(spectrum.bars.get(index).copied().unwrap_or(0).min(100));
 
-            Box::new(
-                Rectangle::new()
-                    .width(C_INFO)
-                    .height(22.0)
-                    .radius(theme::round_menus(8.0))
-                    .cursor(Pointer)
-                    .padding(amane::Padding { top: 0.0, right: 8.0, bottom: 0.0, left: 8.0 })
-                    .align_child(Start, Center)
-                    .child(label(if track.title.is_empty() { "(sem título)" } else { &track.title }, 11.0).color(theme::text()).elide())
-                    .press(move |_| playback::go_to(&player, &id)),
-            ) as Box<dyn Widget>
+            let bar = Rectangle::new()
+                .width(C_BAR)
+                .height((level / 100.0 * C_BARS_HEIGHT).max(C_BAR * 2.0))
+                .radius(C_BAR / 2.0)
+                .fill(if index % 2 == 0 { theme::hover() } else { theme::accent() });
+
+            Box::new(bar) as Box<dyn Widget>
         })
         .collect();
 
-    area.clip().child(amane::ScrollArea::new("playlist", Column::new(rows).gap(2.0)).width(C_INFO).height(C_COVER - 20.0))
-}
+    let gap = (C_SPECTRUM - BARS as f32 * C_BAR) / (BARS as f32 - 1.0);
 
-// o espectro com a altura da faixa de baixo
-fn spectrum_tall() -> Rectangle {
-    spectrum()
-}
-
-fn glyph(svg: &str, color: amane::Color) -> Vec<Box<dyn crate::glyph::Shape>> {
-    use crate::glyph::Shape as _;
-
-    vec![Box::new(crate::glyph::Icon::new(svg).fill(color))]
-}
-
-fn shuffle(on: bool) -> Vec<Box<dyn crate::glyph::Shape>> {
-    glyph(crate::fa::SHUFFLE, if on { theme::accent() } else { theme::text() })
-}
-
-fn repeat(mode: Option<&str>) -> Vec<Box<dyn crate::glyph::Shape>> {
-    use crate::glyph::Shape as _;
-
-    let color = if mode.is_some_and(|mode| mode != "None") { theme::accent() } else { theme::text() };
-
-    let mut shapes = glyph(crate::fa::REPEAT, color);
-
-    // repetir a faixa: um "1" no meio
-    if mode == Some("Track") {
-        shapes.push(Box::new(crate::glyph::Icon::new(crate::fa::ONE).within(7.0, 6.0, 4.0, 6.0).fill(color)));
-    }
-
-    shapes
-}
-
-fn list() -> Vec<Box<dyn crate::glyph::Shape>> {
-    glyph(crate::fa::LIST, theme::text())
-}
-
-fn heart(on: bool) -> Vec<Box<dyn crate::glyph::Shape>> {
-    let color = if on { theme::accent() } else { theme::text() };
-
-    glyph(if on { crate::fa::HEART } else { crate::fa::HEART_REGULAR }, color)
+    area.align_child(Start, End).child(Row::new(bars).gap(gap).align(End))
 }

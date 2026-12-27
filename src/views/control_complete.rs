@@ -3,7 +3,7 @@
 const CC_BUTTON_H: f32 = 44.0;
 const CC_MINI_H: f32 = 40.0;
 const CC_GAP: f32 = 8.0;
-const CC_AREA_H: f32 = 260.0 - CC_BUTTON_H - CC_MINI_H - 2.0 * CC_GAP;
+const CC_AREA_H: f32 = super::panel::COMPLETE_BODY_HEIGHT - CC_BUTTON_H - CC_MINI_H - 2.0 * CC_GAP;
 const CC_MARK: u64 = 0xCC_5EC7;
 
 use state::Section;
@@ -650,7 +650,7 @@ fn cc_area(shell: &Shell) -> Rectangle {
 }
 
 pub fn complete(shell: &Shell) -> Rectangle {
-    Rectangle::new().width(WIDTH).height(260.0).child(
+    Rectangle::new().width(WIDTH).height(super::panel::COMPLETE_BODY_HEIGHT).child(
         Column::new(vec![Box::new(cc_buttons(shell)) as Box<dyn Widget>, Box::new(cc_mini()), Box::new(cc_area(shell))]).gap(CC_GAP),
     )
 }

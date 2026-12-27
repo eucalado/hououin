@@ -1,5 +1,5 @@
 // painel: relógio, abas e o conteúdo da aba
-use amane::{Center, Column, Padding, Parent, Pointer, Rectangle, Row, Stack, Start, Widget, children};
+use amane::{Center, Column, Padding, Parent, Pointer, Rectangle, Row, Stack, Start, Weight, Widget, children};
 
 use crate::hover::Press;
 use crate::motion;
@@ -14,11 +14,15 @@ const TABS: [(Tab, &str); 4] = [
     (Tab::Sound, "control"),
 ];
 
+const TAB_NAMES: [&str; 4] = ["Apps", "Música", "Calendário", "Controles"];
+
 const BODY_WIDTH: f32 = 424.0;
 const BODY_HEIGHT: f32 = 224.0;
 // a aparência completa tem o corpo mais alto: o menu continua mais largo que alto
-pub const COMPLETE_BODY_HEIGHT: f32 = 260.0;
-const COMPLETE_HEADER: f32 = 40.0;
+pub const COMPLETE_BODY_HEIGHT: f32 = 283.0;
+const COMPLETE_HEADER: f32 = 23.0;
+// a largura de cada aba no alto: ícone e, na atual, o nome
+const COMPLETE_CELL: f32 = 76.5;
 const TAB_MARK: u64 = 0x7a_0001;
 
 // a aparência dos menus: completa (padrão) ou compacta
@@ -199,7 +203,7 @@ fn complete_content(tab: Tab, shell: &Shell) -> Rectangle {
     let body = match tab {
         Tab::Apps => launcher::complete(&shell.query, shell.selected),
         Tab::Music => player::complete(),
-        Tab::Calendar => calendar::view(shell),
+        Tab::Calendar => calendar::complete(shell),
         Tab::Sound | Tab::Notifications => control::complete(shell),
         Tab::Overview => overview::view(shell),
         Tab::Umbriel => umbriel::view(),
@@ -212,61 +216,55 @@ fn complete_content(tab: Tab, shell: &Shell) -> Rectangle {
 fn complete_view(shell: &Shell) -> Rectangle {
     let current = shell.tab;
     let inner = BODY_WIDTH;
-    let cell = inner / TABS.len() as f32;
 
     let index = TABS.iter().position(|&(tab, _)| tab == current || (current == Tab::Notifications && tab == Tab::Sound)).unwrap_or(0);
 
-    // a seleção é uma peça só, que desliza de uma aba para a outra
-    let slide_x = motion::follow(TAB_MARK, index as f32 * cell, 260);
+    // um traço curto sob a aba atual, que desliza de uma para a outra
+    let start = (inner - COMPLETE_CELL * TABS.len() as f32) / 2.0;
+    let slide_x = motion::follow(TAB_MARK, index as f32 * COMPLETE_CELL, 260);
 
     let marker = Rectangle::new()
-        .width(cell - 18.0)
-        .height(COMPLETE_HEADER - 4.0)
-        .radius(theme::round_menus(14.0))
-        .fill(theme::hover())
-        .translate(slide_x + 9.0, 2.0);
+        .width(18.0)
+        .height(3.0)
+        .radius(1.5)
+        .fill(theme::accent())
+        .translate(start + slide_x + (COMPLETE_CELL - 18.0) / 2.0, COMPLETE_HEADER - 3.0);
 
     let buttons: Vec<Box<dyn Widget>> = TABS
         .iter()
         .enumerate()
         .map(|(position, &(tab, _))| {
             let selected = position == index;
-            let color = if selected { theme::text() } else { theme::accent() };
+            let color = if selected { theme::accent() } else { theme::muted() };
 
-            // o destaque do mouse tem o tamanho do marcador da aba em foco; a célula inteira continua clicável
-            let pill = Rectangle::new()
-                .width(cell - 18.0)
-                .height(COMPLETE_HEADER - 4.0)
-                .radius(theme::round_menus(14.0))
-                .cursor(Pointer)
-                .align_child(Center, Center)
-                .child(tab_icon(tab, color))
-                .press(move |_| state::open(tab));
+            let mut parts: Vec<Box<dyn Widget>> = vec![Box::new(tab_icon(tab, color))];
 
+            // só a aba atual diz o nome
+            if selected {
+                parts.push(Box::new(label(TAB_NAMES[position], 10.0).weight(Weight::Bold).color(color)));
+            }
+
+            // a célula inteira é clicável
             Box::new(
                 Rectangle::new()
-                    .width(cell)
-                    .height(COMPLETE_HEADER)
+                    .width(COMPLETE_CELL)
+                    .height(COMPLETE_HEADER - 3.0)
+                    .radius(theme::round_menus(9.0))
                     .cursor(Pointer)
                     .align_child(Center, Center)
-                    .on_click(move |_| state::open(tab))
-                    .child(pill),
+                    .child(Row::new(parts).gap(5.0).align(Center))
+                    .press(move |_| state::open(tab)),
             ) as Box<dyn Widget>
         })
         .collect();
 
-    // linhas finas entre as abas, na cor do acento do tema
-    let mut layers: Vec<Box<dyn Widget>> = vec![Box::new(marker), Box::new(Row::new(buttons))];
+    let strip = Rectangle::new()
+        .width(COMPLETE_CELL * TABS.len() as f32)
+        .height(COMPLETE_HEADER - 3.0)
+        .child(Row::new(buttons))
+        .translate(start, 0.0);
 
-    for division in 1..TABS.len() {
-        layers.push(Box::new(
-            Rectangle::new()
-                .width(1.0)
-                .height(COMPLETE_HEADER - 6.0)
-                .fill(theme::with_opacity(theme::accent(), 0.55))
-                .translate(division as f32 * cell - 0.5, 3.0),
-        ));
-    }
+    let layers: Vec<Box<dyn Widget>> = vec![Box::new(marker), Box::new(strip)];
 
     // rolar sobre a faixa das abas passa de aba em aba
     let header = Rectangle::new()
@@ -287,7 +285,7 @@ fn complete_view(shell: &Shell) -> Rectangle {
     Rectangle::new()
         .width(Parent)
         .height(Parent)
-        .padding(Padding { top: 18.0, right: 18.0, bottom: 14.0, left: 18.0 })
+        .padding(Padding { top: 12.0, right: 18.0, bottom: 14.0, left: 18.0 })
         .child(Column::new(vec![Box::new(header) as Box<dyn Widget>, Box::new(body)]).gap(8.0).align(Center))
 }
 
@@ -300,5 +298,5 @@ fn tab_icon(tab: Tab, color: amane::Color) -> Rectangle {
         _ => crate::fa::SLIDERS,
     };
 
-    Rectangle::new().width(26.0).height(26.0).align_child(Center, Center).child(crate::glyph::fa(icon, 19.0, 19.0, color))
+    Rectangle::new().width(13.0).height(13.0).align_child(Center, Center).child(crate::glyph::fa(icon, 12.0, 12.0, color))
 }

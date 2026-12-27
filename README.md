@@ -149,9 +149,9 @@ In Settings > Appearance, "Menu look": **Complete** (default) or **Compact** (th
 
 In the complete one the panel is 460 × 340 and:
 
-- the tabs are icons (launcher, music, calendar, control) with a selection that slides;
+- the tabs are small icons (launcher, music, calendar, control); only the current one shows its name, over a short line that slides;
+- music is a single card with the cover, title, progress bar, previous/play/next and the spectrum; calendar shows the month (arrows or wheel) beside today's weather and the next three days;
 - the launcher starts with a strip of the current wallpaper, with a light veil on top; the wallpaper and settings buttons sit over it;
-- the player has shuffle, repeat, a list and like. Shuffle and repeat use MPRIS (the player has to support it). The list appears in place of the title and only exists if the player exposes `TrackList` (most browsers don't; a notice appears). Like is a local hououin mark (`~/.local/state/hououin/liked`), since MPRIS has no like;
 - the control center has six buttons (notifications, clipboard, wallpaper, mixer, network, session), a mini player with a settings button, and the area below slides to the content of the button. Tab cycles through the areas from the keyboard.
 - the clipboard needs the `wl-clipboard` package (`wl-paste`/`wl-copy`); the history starts when the shell starts and only keeps text. Clicking an entry copies it back; the x deletes only that entry (the system's current selection doesn't change) and "Clear all" empties the shell's history.
 

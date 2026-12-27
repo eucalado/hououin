@@ -34,7 +34,6 @@ mod pill;
 mod lang;
 mod log;
 mod polkit;
-mod playback;
 mod screenshot;
 mod seek;
 mod session;

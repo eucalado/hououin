@@ -57,10 +57,6 @@ icons! {
     PAUSE = "solid/pause";
     BACKWARD_STEP = "solid/backward-step";
     FORWARD_STEP = "solid/forward-step";
-    SHUFFLE = "solid/shuffle";
-    REPEAT = "solid/repeat";
-    LIST = "solid/list";
-    HEART = "solid/heart";
     MOON = "solid/moon";
     RIGHT_FROM_BRACKET = "solid/right-from-bracket";
     ROTATE_RIGHT = "solid/rotate-right";
@@ -73,6 +69,4 @@ icons! {
     SNOWFLAKE = "solid/snowflake";
     CLOUD_BOLT = "solid/cloud-bolt";
     ETHERNET = "solid/ethernet";
-    ONE = "solid/1";
-    HEART_REGULAR = "regular/heart";
 }

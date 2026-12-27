@@ -273,8 +273,6 @@ macro_rules! shapes {
 pub struct Icon {
     outline: String,
     view: (f32, f32, f32, f32),
-    // o retângulo do desenho onde ele deve caber (x, y, largura, altura); sem isso, o desenho todo
-    within: Option<(f32, f32, f32, f32)>,
     style: Style,
 }
 
@@ -298,14 +296,7 @@ impl Icon {
             rest = &rest[start + found.len()..];
         }
 
-        Self { outline, view, within: None, style: Style::default() }
-    }
-
-    // põe o ícone só neste retângulo do desenho, para juntar dois (um número dentro de uma seta, por exemplo)
-    pub fn within(mut self, x: f32, y: f32, width: f32, height: f32) -> Self {
-        self.within = Some((x, y, width, height));
-
-        self
+        Self { outline, view, style: Style::default() }
     }
 }
 
@@ -324,12 +315,10 @@ impl Shape for Icon {
 
     fn transform(&self, width: f32, height: f32) -> Option<String> {
         let (x, y, view_width, view_height) = self.view;
-        let (box_x, box_y, box_width, box_height) = self.within.unwrap_or((0.0, 0.0, width, height));
+        let scale = (width / view_width).min(height / view_height);
 
-        let scale = (box_width / view_width).min(box_height / view_height);
-
-        let left = box_x + (box_width - view_width * scale) / 2.0 - x * scale;
-        let top = box_y + (box_height - view_height * scale) / 2.0 - y * scale;
+        let left = (width - view_width * scale) / 2.0 - x * scale;
+        let top = (height - view_height * scale) / 2.0 - y * scale;
 
         Some(format!("translate({} {}) scale({})", num(left), num(top), fine(scale)))
     }
