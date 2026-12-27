@@ -3,7 +3,7 @@ use amane::{Center, Column, Padding, Parent, Pointer, Rectangle, Row, Stack, Sta
 
 use crate::hover::Press;
 use crate::motion;
-use super::{calendar, control, label, launcher, notifications, overview, player, settings};
+use super::{calendar, control, label, launcher, notifications, overview, player, settings, umbriel};
 use crate::state::{self, Shell, Tab};
 use crate::theme;
 
@@ -33,6 +33,7 @@ fn content(tab: Tab, shell: &Shell) -> Rectangle {
     match tab {
         Tab::Apps => launcher::view(&shell.query, shell.selected),
         Tab::Overview => overview::view(shell),
+        Tab::Umbriel => umbriel::view(),
         Tab::Music => player::view(),
         Tab::Calendar => calendar::view(shell),
         Tab::Sound => control::view(shell),
@@ -72,6 +73,10 @@ pub fn view(shell: &Shell) -> Rectangle {
     if current == Tab::Overview && !shell.settings {
         return overview::view(shell);
     }
+    if current == Tab::Umbriel && !shell.settings {
+        return umbriel::view();
+    }
+
     let inner = shell.target_width() - 36.0;
 
     if complete() && !shell.settings {
@@ -197,6 +202,7 @@ fn complete_content(tab: Tab, shell: &Shell) -> Rectangle {
         Tab::Calendar => calendar::view(shell),
         Tab::Sound | Tab::Notifications => control::complete(shell),
         Tab::Overview => overview::view(shell),
+        Tab::Umbriel => umbriel::view(),
     };
 
     // o que tem a altura do compacto fica no meio do corpo mais alto

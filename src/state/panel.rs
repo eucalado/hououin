@@ -38,6 +38,10 @@ pub fn open(tab: Tab) {
 
     drop(shell);
 
+    if tab == Tab::Umbriel {
+        crate::umbriel::read_look();
+    }
+
     // abrir o histórico é ver as novidades
     if was_bell {
         notify::mark_read();
@@ -330,7 +334,7 @@ pub fn step_tab(step: isize) {
         let shell = Shell::read();
 
         // a overview não faz parte da fila de abas
-        if shell.mode != Mode::Panel || shell.settings || shell.tab == Tab::Overview {
+        if shell.mode != Mode::Panel || shell.settings || matches!(shell.tab, Tab::Overview | Tab::Umbriel) {
             return;
         }
 

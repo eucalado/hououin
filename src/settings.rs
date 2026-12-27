@@ -111,6 +111,10 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("lock_on_suspend", "false"),
     ("clipboard_clear_on_lock", "false"),
     ("language", "auto"),
+    // menu do Umbriel: vazio é "o que o config.toml disser"
+    ("umbriel_gap", ""),
+    ("umbriel_border", ""),
+    ("umbriel_radius", ""),
     ("hover_wallpaper", "true"),
     ("animation_speed", "1"),
     ("reduce_motion", "false"),
@@ -380,8 +384,16 @@ pub fn step(which: Which, delta: i32) {
 // todos os ajustes voltam ao padrão, ainda por aplicar
 pub fn stage_defaults() {
     let mut settings = Settings::write();
+    let mut draft = defaults();
 
-    settings.draft = defaults();
+    // o que foi escolhido no menu do Umbriel só sai pelo botão Restaurar de lá
+    for look in crate::umbriel::Look::ALL {
+        if let Some(value) = settings.values.get(look.setting()) {
+            draft.insert(look.setting().to_string(), value.clone());
+        }
+    }
+
+    settings.draft = draft;
 }
 
 // direto na pill e no arquivo, para chaves mexidas fora da tela de ajustes

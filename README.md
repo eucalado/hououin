@@ -92,6 +92,7 @@ When one is missing, the place where it shows up says so instead of staying empt
 | Esc, × or click outside | closes the panel |
 | `amane ipc call overview` | opens or closes the overview (`panel` is the old name) |
 | `amane ipc call control` | opens or closes the control center |
+| `amane ipc call umbriel` | opens or closes the Umbriel menu |
 | `amane ipc call toggle-launcher` | opens or closes the program launcher |
 | `amane ipc call settings [page]` | opens or closes the settings |
 | arrows ← → | move from menu to menu (in the wallpaper picker, from wallpaper to wallpaper) |
@@ -117,6 +118,12 @@ The power button opens the session menu (also through `amane ipc call session`).
 The icons, in order: Lock, Suspend, Log out, Restart and Power off.
 Log out, Restart and Power off turn red and ask for a second click.
 Lock uses the shell's own lock screen (below).
+
+## Umbriel menu
+
+`amane ipc call umbriel`, or the columns button on the overview, opens a panel for the compositor: the layout of the focused workspace (with the master count or "Center column"), the focused window (width, float, pin, fullscreen, maximize, center), and the gap, border width and corner radius.
+
+Gap, border and corners are sent to Umbriel as runtime overrides, so your `config.toml` is never edited. hououin keeps them in its settings file and sends them again when it connects. While an override is set, editing that key in `config.toml` has no visible effect; **Restore** drops the three overrides and goes back to your file. It needs an Umbriel with `config set` (tested against the protocol of 1.1.0 with a simulated compositor).
 
 ## Blur on Umbriel (untested)
 
@@ -400,3 +407,5 @@ hououin is released under the MIT license (see [LICENSE](LICENSE)), Copyright (c
 - [amane](https://github.com/MystiaFin/amane) by MystiaFin (MIT), in [beefsizzle's fork](https://github.com/beefsizzle/amane).
 - hououin is not a fork of [suzuha](https://github.com/MystiaFin/suzuha); it only uses its liquid shader, adapted (`src/liquid.wgsl`, `src/liquid.rs`), by MystiaFin. suzuha has no license file, so that shader is not covered by hououin's MIT license.
 - Icons from [Font Awesome Free](https://fontawesome.com) (CC BY 4.0). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+The Umbriel menu was inspired by the [umbriel-companion](https://github.com/noctalia-dev/official-plugins/tree/main/umbriel-companion) plugin for Noctalia; no code was copied.

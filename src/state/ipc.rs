@@ -18,6 +18,23 @@ pub fn ipc_panel(_: &[String]) -> String {
     }
 }
 
+// amane ipc call umbriel: layouts, janela em foco, gap, borda e cantos
+pub fn ipc_umbriel(_: &[String]) -> String {
+    let showing = {
+        let shell = Shell::read();
+
+        shell.mode == Mode::Panel && shell.tab == Tab::Umbriel && !shell.settings
+    };
+
+    if showing {
+        close();
+        String::from("fechado")
+    } else {
+        open(Tab::Umbriel);
+        String::from("aberto")
+    }
+}
+
 // amane ipc call control: o control center (rede, avisos e som)
 pub fn ipc_control(_: &[String]) -> String {
     let showing = {

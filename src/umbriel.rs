@@ -1,4 +1,4 @@
-// workspaces pelo socket do Umbriel
+// workspaces, janela em foco e aparência pelo socket do Umbriel
 use std::env;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
@@ -8,6 +8,7 @@ use std::time::Duration;
 use amane::Service;
 
 use crate::json::{self, Json};
+use crate::settings::{self, Settings};
 use crate::state;
 
 // quantos workspaces cabem na pill; o resto vira reticências
@@ -72,6 +73,7 @@ impl Service for Workspaces {
             }
 
             publish(Vec::new());
+            publish_focus(None);
         })
     }
 }
@@ -91,11 +93,22 @@ fn connect() -> std::io::Result<UnixStream> {
 fn subscribe() -> std::io::Result<()> {
     let mut stream = connect()?;
 
-    stream.write_all(b"{\"cmd\":\"subscribe\",\"events\":[\"workspaces\"]}\n")?;
+    stream.write_all(b"{\"cmd\":\"subscribe\",\"events\":[\"workspaces\",\"windows\"]}\n")?;
+
+    // os valores escolhidos no menu valem só até o compositor fechar: a cada conexão vão de novo
+    thread::spawn(reapply);
+
+    let mut seen = Seen::default();
 
     for line in BufReader::new(stream).lines() {
-        if let Some(list) = parse(&line?) {
+        let line = line?;
+
+        if let Some(list) = parse(&line) {
             publish(list);
+        }
+
+        if seen.read(&line) {
+            publish_focus(seen.focus());
         }
     }
 
@@ -245,18 +258,21 @@ fn send(request: &str) -> bool {
     ask(request).is_some()
 }
 
+// um pedido e a linha que o Umbriel respondeu
+fn exchange(request: &str) -> std::io::Result<String> {
+    let mut stream = connect()?;
+
+    stream.write_all(request.as_bytes())?;
+
+    let mut reply = String::new();
+    BufReader::new(stream).read_line(&mut reply)?;
+
+    Ok(reply)
+}
+
 // manda um pedido e devolve a resposta inteira quando o Umbriel aceitou
 fn ask(request: &str) -> Option<String> {
-    let reply = connect().and_then(|mut stream| {
-        stream.write_all(request.as_bytes())?;
-
-        let mut reply = String::new();
-        BufReader::new(stream).read_line(&mut reply)?;
-
-        Ok(reply)
-    });
-
-    match reply {
+    match exchange(request) {
         Ok(reply) if reply.contains("\"ok\"") => Some(reply),
         other => {
             crate::log::warn("umbriel", format!("o Umbriel não aceitou o pedido: {other:?}"));
@@ -319,6 +335,266 @@ pub fn focus_app(names: &[&str]) -> bool {
     send(&format!("{{\"cmd\":\"action\",\"action\":\"window-focus\",\"window\":{id}}}\n"))
 }
 
+// ---------- o menu do Umbriel: layout e janela em foco ----------
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Window {
+    pub app: String,
+    pub title: String,
+    pub floating: bool,
+    pub pinned: bool,
+    pub fullscreen: bool,
+    pub maximized: bool,
+}
+
+// o workspace em foco e a janela em foco nele
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Focus {
+    pub name: String,
+    pub layout: String,
+    pub window: Option<Window>,
+}
+
+// o último workspace em foco e a última lista de janelas: chegam em eventos separados
+#[derive(Default)]
+struct Seen {
+    workspace: Option<(String, String, String)>,
+    windows: Vec<(String, Window)>,
+}
+
+impl Seen {
+    // `true` se a linha era um evento de workspaces ou de janelas
+    fn read(&mut self, line: &str) -> bool {
+        let Some(json) = Json::parse(line) else {
+            return false;
+        };
+
+        let (Some(event), Some(entries)) = (json.get("event").and_then(Json::text), json.get("data").and_then(Json::list)) else {
+            return false;
+        };
+
+        let text = |entry: &Json, key: &str| entry.get(key).and_then(Json::text).unwrap_or_default().to_string();
+        let flag = |entry: &Json, key: &str| entry.get(key).is_some_and(Json::is_true);
+
+        match event {
+            "workspaces" => {
+                self.workspace = entries
+                    .iter()
+                    .find(|entry| flag(entry, "focused"))
+                    .map(|entry| (text(entry, "name"), text(entry, "layout"), text(entry, "focused_window")));
+            }
+            "windows" => {
+                self.windows = entries
+                    .iter()
+                    .map(|entry| {
+                        let window = Window {
+                            app: text(entry, "app_id"),
+                            title: text(entry, "title"),
+                            floating: flag(entry, "floating"),
+                            pinned: flag(entry, "pinned"),
+                            fullscreen: flag(entry, "fullscreen"),
+                            maximized: flag(entry, "maximized"),
+                        };
+
+                        (text(entry, "id"), window)
+                    })
+                    .collect();
+            }
+            _ => return false,
+        }
+
+        true
+    }
+
+    fn focus(&self) -> Option<Focus> {
+        let (name, layout, id) = self.workspace.as_ref()?;
+        let window = self.windows.iter().find(|(known, _)| !id.is_empty() && known == id).map(|(_, window)| window.clone());
+
+        Some(Focus { name: name.clone(), layout: layout.clone(), window })
+    }
+}
+
+#[derive(Default)]
+pub struct Compositor {
+    // `None` sem conexão com o Umbriel
+    pub focus: Option<Focus>,
+    // o que vale agora de cada item de aparência, na ordem de `Look::ALL`
+    pub look: [Option<i64>; 3],
+}
+
+impl Service for Compositor {
+    fn new() -> Self {
+        Self::default()
+    }
+
+    // quem escreve é a thread dos workspaces e o próprio menu
+    fn listen() {}
+}
+
+fn publish_focus(focus: Option<Focus>) {
+    if Compositor::read().focus == focus {
+        return;
+    }
+
+    Compositor::write().focus = focus;
+}
+
+// uma ação da lista do Umbriel; `fields` são os campos a mais, já em JSON (`,"layout":"master"`)
+pub fn action(name: &'static str, fields: String) {
+    thread::spawn(move || {
+        send(&format!("{{\"cmd\":\"action\",\"action\":\"{name}\"{fields}}}\n"));
+    });
+}
+
+// ---------- o menu do Umbriel: borda, cantos e gap ----------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    Gap,
+    Border,
+    Radius,
+}
+
+impl Look {
+    pub const ALL: [Look; 3] = [Look::Gap, Look::Border, Look::Radius];
+
+    // a chave na configuração do Umbriel
+    pub fn key(self) -> &'static str {
+        match self {
+            Look::Gap => "layout.gap",
+            Look::Border => "appearance.border_width",
+            Look::Radius => "appearance.corner_radius",
+        }
+    }
+
+    // a chave nos ajustes do hououin; vazia é "o que o config.toml disser"
+    pub fn setting(self) -> &'static str {
+        match self {
+            Look::Gap => "umbriel_gap",
+            Look::Border => "umbriel_border",
+            Look::Radius => "umbriel_radius",
+        }
+    }
+
+    pub fn step(self) -> i64 {
+        match self {
+            Look::Border => 1,
+            Look::Gap | Look::Radius => 2,
+        }
+    }
+
+    // o teto do menu; o Umbriel aceita mais pelo arquivo
+    fn max(self) -> i64 {
+        match self {
+            Look::Gap => 64,
+            Look::Border => 20,
+            Look::Radius => 40,
+        }
+    }
+
+    // um valor do arquivo acima do teto não pula para o teto no primeiro "menos"
+    pub fn next(self, current: i64, direction: i64) -> i64 {
+        (current + direction * self.step()).clamp(0, self.max().max(current))
+    }
+}
+
+fn request(cmd: &str, key: &str, value: Option<i64>) -> String {
+    let value = value.map(|value| format!(",\"{value}\"")).unwrap_or_default();
+
+    format!("{{\"cmd\":\"{cmd}\",\"args\":[{}{value}]}}\n", json::quote(key))
+}
+
+// o valor que vale agora, vindo do arquivo, do padrão ou do próprio menu
+fn get(look: Look) -> Option<i64> {
+    parse_value(&ask(&request("config-get", look.key(), None))?)
+}
+
+fn parse_value(reply: &str) -> Option<i64> {
+    Some(Json::parse(reply)?.get("ok")?.get("value")?.number()? as i64)
+}
+
+// lê os três valores; chamada ao abrir o menu, fora da thread de desenho
+pub fn read_look() {
+    thread::spawn(refresh_look);
+}
+
+fn refresh_look() {
+    let look = Look::ALL.map(get);
+
+    if Compositor::read().look != look {
+        Compositor::write().look = look;
+    }
+}
+
+// os pedidos de aparência saem um de cada vez, sempre com o último valor escolhido
+static SENDING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn saved(look: Look) -> Option<i64> {
+    Settings::read().text(look.setting()).parse().ok()
+}
+
+// manda o que está guardado; `false` se o Umbriel recusou
+fn push(look: Look) -> bool {
+    let _turn = crate::resilient::lock(&SENDING);
+
+    saved(look).is_none_or(|value| send(&request("config-set", look.key(), Some(value))))
+}
+
+fn reapply() {
+    for look in Look::ALL {
+        push(look);
+    }
+
+    refresh_look();
+}
+
+// um clique em "menos" ou "mais"; vem da thread de entrada
+pub fn nudge(look: Look, direction: i64) {
+    let slot = Look::ALL.iter().position(|&each| each == look).unwrap_or(0);
+
+    let Some(current) = Compositor::read().look[slot] else {
+        return;
+    };
+
+    let value = look.next(current, direction);
+
+    if value == current {
+        return;
+    }
+
+    Compositor::write().look[slot] = Some(value);
+    settings::set(look.setting(), value);
+
+    thread::spawn(move || {
+        if !push(look) {
+            // o que o Umbriel não aceita não fica guardado
+            settings::set(look.setting(), "");
+            state::alert(crate::lang::tr("O Umbriel recusou o ajuste").into_owned());
+            refresh_look();
+        }
+    });
+}
+
+// volta ao que o config.toml diz
+pub fn restore_look() {
+    for look in Look::ALL {
+        settings::set(look.setting(), "");
+    }
+
+    thread::spawn(|| {
+        {
+            let _turn = crate::resilient::lock(&SENDING);
+
+            for look in Look::ALL {
+                // sem override para desfazer o Umbriel responde erro, o que aqui é normal
+                let _ = exchange(&request("config-unset", look.key(), None));
+            }
+        }
+
+        refresh_look();
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -328,6 +604,39 @@ mod tests {
         {"index":1,"name":"web","named":true,"output":"DP-1","active":false,"focused":false},
         {"index":1,"name":"1","named":false,"output":"DP-2","active":true,"focused":false},
         {"index":null,"name":"solto","named":true,"output":null}]}"#;
+
+    #[test]
+    fn joins_the_focused_workspace_and_its_window() {
+        let mut seen = Seen::default();
+
+        assert!(seen.read(r#"{"event":"workspaces","data":[{"name":"2","focused":true,"layout":"master","focused_window":"b"}]}"#));
+        assert_eq!(seen.focus().unwrap().window, None);
+
+        assert!(seen.read(r#"{"event":"windows","data":[{"id":"a","app_id":"kitty"},{"id":"b","app_id":"firefox","title":"x","floating":true}]}"#));
+
+        let focus = seen.focus().unwrap();
+        let window = focus.window.unwrap();
+
+        assert_eq!((focus.layout.as_str(), window.app.as_str()), ("master", "firefox"));
+        assert!(window.floating && !window.pinned);
+        assert!(!seen.read(r#"{"ok":null}"#));
+    }
+
+    #[test]
+    fn writes_and_reads_config_requests() {
+        assert_eq!(request("config-set", "layout.gap", Some(8)), "{\"cmd\":\"config-set\",\"args\":[\"layout.gap\",\"8\"]}\n");
+        assert_eq!(request("config-unset", "layout.gap", None), "{\"cmd\":\"config-unset\",\"args\":[\"layout.gap\"]}\n");
+        assert_eq!(parse_value(r#"{"ok":{"value":12,"override":false}}"#), Some(12));
+        assert_eq!(parse_value(r#"{"err":"unknown config key"}"#), None);
+    }
+
+    #[test]
+    fn steps_stay_in_range_without_jumping() {
+        assert_eq!(Look::Gap.next(0, -1), 0);
+        assert_eq!(Look::Gap.next(64, 1), 64);
+        assert_eq!(Look::Gap.next(100, -1), 98);
+        assert_eq!(Look::Border.next(2, 1), 3);
+    }
 
     #[test]
     fn keeps_the_focused_monitor_in_order() {

@@ -541,6 +541,7 @@ fn buttons() -> Rectangle {
     Rectangle::new().width(RIGHT).height(BOTTOM).align_child(Center, Center).child(
         Row::new(children![
             power(),
+            umbriel(),
             picture().on_hover(state::hover_wallpaper).on_click(|_| state::open_wallpaper()),
             gear(false).press(|_| state::toggle_settings()),
         ])
@@ -569,11 +570,24 @@ fn power() -> Rectangle {
         .child(disc)
 }
 
+// o menu do Umbriel
+fn umbriel() -> Rectangle {
+    Rectangle::new()
+        .width(28.0)
+        .height(28.0)
+        .radius(theme::round_menus(14.0))
+        .cursor(Pointer)
+        .align_child(Center, Center)
+        .press(|_| state::open(Tab::Umbriel))
+        .child(crate::glyph::fa(crate::fa::TABLE_COLUMNS, 16.0, 16.0, theme::accent()))
+}
+
 // papéis de parede e ajustes, no canto de baixo
 fn actions() -> Rectangle {
     Rectangle::new().width(RIGHT).height(30.0).align_child(End, Center).child(
         Row::new(children![
             power(),
+            umbriel(),
             picture().on_hover(state::hover_wallpaper).on_click(|_| state::open_wallpaper()),
             gear(false).press(|_| state::toggle_settings()),
         ])

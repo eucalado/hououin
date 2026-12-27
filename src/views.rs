@@ -22,6 +22,7 @@ mod rest;
 mod session;
 mod settings;
 mod tray_menu;
+mod umbriel;
 mod workspaces;
 
 pub use alert::view as alert;

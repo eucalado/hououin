@@ -103,6 +103,7 @@ fn main() {
         .ipc("overview", state::ipc_panel)
         .ipc("panel", state::ipc_panel)
         .ipc("control", state::ipc_control)
+        .ipc("umbriel", state::ipc_umbriel)
         .ipc("settings", state::ipc_settings)
         .ipc("toggle-launcher", state::ipc_launcher)
         .ipc("session", state::ipc_session)

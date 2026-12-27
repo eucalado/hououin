@@ -15,6 +15,8 @@ pub const PANEL_WIDTH: f32 = 460.0;
 pub const PANEL_HEIGHT: f32 = 300.0;
 pub const PANEL_TALL: f32 = 340.0;
 pub const OVERVIEW_WIDTH: f32 = 728.0;
+pub const UMBRIEL_WIDTH: f32 = 560.0;
+pub const UMBRIEL_HEIGHT: f32 = 262.0;
 
 // ajustes: o painel é o corpo (724 × 430) mais a margem em volta
 pub const SETTINGS_MARGIN_X: f32 = 36.0;

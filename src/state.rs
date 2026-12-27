@@ -83,6 +83,8 @@ pub enum SettingsPage {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Overview,
+    // o menu do Umbriel: um painel à parte, como a overview
+    Umbriel,
     Apps,
     Music,
     Calendar,
@@ -299,7 +301,7 @@ impl Shell {
     fn go(&mut self, tab: Tab) {
         if tab != self.tab {
             // de ou para a overview o painel muda de largura: só o fade, sem rolar
-            let apart = tab == Tab::Overview || self.tab == Tab::Overview;
+            let apart = [tab, self.tab].iter().any(|tab| matches!(tab, Tab::Overview | Tab::Umbriel));
 
             if self.panel && !apart {
                 self.previous = self.tab;
@@ -360,6 +362,7 @@ impl Shell {
             Mode::Panel if self.settings => metrics::SETTINGS_WIDTH,
             // a overview é um painel à parte: mesma altura dos menus, mais larga
             Mode::Panel if self.tab == Tab::Overview => metrics::OVERVIEW_WIDTH,
+            Mode::Panel if self.tab == Tab::Umbriel => metrics::UMBRIEL_WIDTH,
             Mode::Panel => metrics::PANEL_WIDTH,
             // cinco botões de 48, quatro vãos de 10 e as bordas
             Mode::Session => metrics::SESSION_WIDTH,
@@ -373,6 +376,7 @@ impl Shell {
             Mode::Rest | Mode::Peek => theme::HEIGHT,
             Mode::Alert => metrics::ALERT_HEIGHT,
             Mode::Panel if self.settings => metrics::SETTINGS_HEIGHT,
+            Mode::Panel if self.tab == Tab::Umbriel => metrics::UMBRIEL_HEIGHT,
             Mode::Panel if views::menu_complete() => metrics::PANEL_TALL,
             Mode::Panel => metrics::PANEL_HEIGHT,
             Mode::Session => metrics::SESSION_HEIGHT,
