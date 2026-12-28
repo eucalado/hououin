@@ -21,7 +21,7 @@ pub(super) fn row(channel: &Channel, input: bool) -> Rectangle {
     let mute = Rectangle::new()
         .width(26.0)
         .height(26.0)
-        .radius(theme::round_menus(13.0))
+        .radius(theme::full_radius(26.0))
         .fill(theme::hover())
         .cursor(Pointer)
         .press_over(theme::hover(), move |_| mixer::toggle_mute(kind, index))

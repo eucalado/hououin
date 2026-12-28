@@ -171,7 +171,7 @@ fn tab_button(text: &str, selected: bool) -> Rectangle {
     Rectangle::new()
         .width(TAB_WIDTH)
         .height(28.0)
-        .radius(theme::round_menus(14.0))
+        .radius(theme::full_radius(28.0))
         .cursor(Pointer)
         .align_child(Center, Center)
         .child(label(text, 13.0).color(color))
@@ -191,7 +191,7 @@ pub(super) fn gear(selected: bool) -> Rectangle {
 fn corner_icon(icon: &str, color: amane::Color, round: bool) -> Rectangle {
     let button = Rectangle::new().width(28.0).height(28.0);
 
-    let button = if round { button.radius(theme::round_menus(14.0)) } else { button };
+    let button = if round { button.radius(theme::full_radius(28.0)) } else { button };
 
     button.cursor(Pointer).align_child(Center, Center).child(crate::glyph::fa(icon, 17.0, 17.0, color))
 }
@@ -249,7 +249,7 @@ fn complete_view(shell: &Shell) -> Rectangle {
                 Rectangle::new()
                     .width(COMPLETE_CELL)
                     .height(COMPLETE_HEADER - 3.0)
-                    .radius(theme::round_menus(9.0))
+                    .radius(theme::button_radius())
                     .cursor(Pointer)
                     .align_child(Center, Center)
                     .child(Row::new(parts).gap(5.0).align(Center))

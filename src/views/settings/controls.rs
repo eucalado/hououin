@@ -15,7 +15,6 @@ use crate::theme;
 use crate::views::label;
 
 const GROUP_GAP: f32 = 10.0;
-const GROUP_RADIUS: f32 = 16.0;
 pub const ROW: f32 = 54.0;
 const CONTROL: f32 = 28.0;
 
@@ -68,7 +67,7 @@ impl Page {
         let card = Rectangle::new()
             .width(self.width)
             .height(self.group_height)
-            .radius(theme::round_menus(GROUP_RADIUS))
+            .radius(theme::card_radius())
             .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
             .clip()
             .child(Column::new(rows).width(self.width).height(self.group_height));
@@ -169,7 +168,7 @@ pub fn switch(page: &mut Page, key: &'static str, title: &str, detail: &str) {
     let track = Rectangle::new()
         .width(40.0)
         .height(22.0)
-        .radius(theme::round_menus(11.0))
+        .radius(theme::full_radius(22.0))
         .fill(if on { theme::accent() } else { theme::hover() })
         .padding(Padding {
             top: 0.0,
@@ -181,7 +180,7 @@ pub fn switch(page: &mut Page, key: &'static str, title: &str, detail: &str) {
         .child(knob);
 
     let row = line(page, ROW, title, detail, track, 40.0)
-        .radius(theme::round_menus(12.0))
+        .radius(theme::button_radius())
         .cursor(Pointer)
         .press(move |_| settings::stage_toggle(key));
 
@@ -373,7 +372,7 @@ pub fn swatches(page: &mut Page, key: &'static str, title: &str, detail: &str, o
                 Rectangle::new()
                     .width(24.0)
                     .height(24.0)
-                    .radius(theme::round_menus(12.0))
+                    .radius(theme::full_radius(24.0))
                     .border(2.0, if selected { theme::text() } else { theme::with_opacity(theme::text(), 0.0) })
                     .cursor(Pointer)
                     .press(move |_| settings::stage(key, hex))
@@ -407,7 +406,7 @@ pub fn field_box(input: TextInput, width: f32) -> Rectangle {
     Rectangle::new()
         .width(width)
         .height(CONTROL + 2.0)
-        .radius(theme::round_menus(14.0))
+        .radius(theme::full_radius(CONTROL + 2.0))
         .fill(theme::hover())
         .padding(Padding {
             top: 0.0,

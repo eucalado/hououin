@@ -94,6 +94,28 @@ pub fn round_menus(radius: f32) -> f32 {
     radius * settings::look(1)
 }
 
+// os três níveis de canto dos menus: o que se clica, o cartão que agrupa e o painel que contém tudo
+const BUTTON_RADIUS: f32 = 12.0;
+pub const CARD_RADIUS: f32 = 16.0;
+const PANEL_RADIUS: f32 = 28.0;
+
+pub fn button_radius() -> f32 {
+    round_menus(BUTTON_RADIUS)
+}
+
+pub fn card_radius() -> f32 {
+    round_menus(CARD_RADIUS)
+}
+
+pub fn panel_radius() -> f32 {
+    round_menus(PANEL_RADIUS)
+}
+
+// fora dos três níveis: pontas totalmente redondas (cápsulas e botões circulares), pela altura
+pub fn full_radius(height: f32) -> f32 {
+    round_menus(height / 2.0)
+}
+
 // a borda fina: 0 some, 1 é o máximo (63 % de opacidade); o padrão 0,25 é o visual de sempre
 fn edge(color: Color, amount: f32) -> Color {
     with_opacity(color, amount.clamp(0.0, 1.0) * 160.0 / 255.0)

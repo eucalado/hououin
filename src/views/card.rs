@@ -16,7 +16,7 @@ struct Corners {
 const NORMAL: Corners = Corners { inset: 5.0, length: 16.0, chamfer: 7.0 };
 
 pub fn card(width: f32, height: f32, content: impl Widget + 'static) -> Rectangle {
-    build(width, height, content, theme::chip_shell(theme::card()), 16.0, NORMAL)
+    build(width, height, content, theme::chip_shell(theme::card()), theme::CARD_RADIUS, NORMAL)
 }
 
 fn build(width: f32, height: f32, content: impl Widget + 'static, fill: Color, radius: f32, corners: Corners) -> Rectangle {

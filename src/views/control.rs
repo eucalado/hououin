@@ -60,7 +60,7 @@ pub fn view(shell: &Shell) -> Rectangle {
 
 // um cartão do mesmo estilo do resto
 fn card(width: f32, height: f32) -> Rectangle {
-    Rectangle::new().width(width).height(height).radius(theme::round_menus(18.0)).fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
+    Rectangle::new().width(width).height(height).radius(theme::card_radius()).fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
 }
 
 trait Boxed {
@@ -115,7 +115,7 @@ fn switch(on: bool, usable: bool) -> Rectangle {
     let track = Rectangle::new()
         .width(42.0)
         .height(24.0)
-        .radius(theme::round_menus(12.0))
+        .radius(theme::full_radius(24.0))
         .fill(if on { theme::accent() } else { theme::hover() });
 
     let track = if usable {
@@ -208,7 +208,7 @@ fn notifications() -> Rectangle {
     let clear = Rectangle::new()
         .width(52.0)
         .height(20.0)
-        .radius(theme::round_menus(10.0))
+        .radius(theme::full_radius(20.0))
         .fill(theme::hover())
         .cursor(Pointer)
         .press_over(theme::hover(), |_| notify::clear())
@@ -277,7 +277,7 @@ fn slider_row(
     let mute = Rectangle::new()
         .width(30.0)
         .height(30.0)
-        .radius(theme::round_menus(15.0))
+        .radius(theme::full_radius(30.0))
         .fill(theme::hover())
         .cursor(Pointer)
         .press_over(theme::hover(), move |_| toggle())
@@ -315,7 +315,7 @@ fn slider_row(
     let arrow = Rectangle::new()
         .width(30.0)
         .height(30.0)
-        .radius(theme::round_menus(15.0))
+        .radius(theme::full_radius(30.0))
         .cursor(Pointer)
         .press(move |_| state::toggle_drawer(drawer))
         .align_child(Center, Center)
@@ -407,7 +407,7 @@ fn drawer_inputs_in(top: f32) -> Rectangle {
                 Rectangle::new()
                     .width(WIDTH - 16.0)
                     .height(ROW)
-                    .radius(theme::round_menus(10.0))
+                    .radius(theme::button_radius())
                     .cursor(Pointer)
                     .press(move |_| mixer::set_default_source(name.clone()))
                     .align_child(Start, Center)

@@ -24,13 +24,13 @@ pub fn view() -> Rectangle {
 
     let Some(player) = media.active() else {
         return body
-            .radius(theme::round_menus(18.0))
+            .radius(theme::card_radius())
             .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
             .align_child(Center, Center)
             .child(label("Nada tocando", 13.0).color(theme::muted()));
     };
 
-    let cover = Rectangle::new().width(COVER).height(COVER).radius(theme::round_menus(20.0));
+    let cover = Rectangle::new().width(COVER).height(COVER).radius(theme::card_radius());
 
     let cover = match art::find(player.art_url()) {
         Some(path) => cover.fill(Image::cover(path).thumbnail(376, 376)).clip(),
@@ -245,7 +245,7 @@ pub fn complete() -> Rectangle {
     let card = Rectangle::new()
         .width(C_WIDTH)
         .height(C_HEIGHT)
-        .radius(theme::round_menus(16.0))
+        .radius(theme::card_radius())
         .fill(theme::chip_shell(theme::surface()))
         .border(theme::outline_width(), theme::outline());
 
@@ -255,7 +255,7 @@ pub fn complete() -> Rectangle {
         return card.align_child(Center, Center).child(label("Nada tocando", 13.0).color(theme::muted()));
     };
 
-    let cover = Rectangle::new().width(C_COVER).height(C_COVER).radius(theme::round_menus(16.0));
+    let cover = Rectangle::new().width(C_COVER).height(C_COVER).radius(theme::card_radius());
 
     let cover = match art::find(player.art_url()) {
         Some(path) => cover.fill(Image::cover(path).thumbnail(274, 274)).clip(),

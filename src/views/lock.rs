@@ -543,7 +543,7 @@ fn volume(frame: &Frame, center_y: f32) -> Rectangle {
     let icon = Rectangle::new()
         .width(30.0 * s)
         .height(26.0 * s)
-        .radius(theme::round_menus(10.0 * s))
+        .radius(theme::button_radius() * s)
         .cursor(Pointer)
         .press(|_| Audio::toggle_mute())
         .align_child(Center, Center)

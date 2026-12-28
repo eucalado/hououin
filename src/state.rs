@@ -391,7 +391,7 @@ impl Shell {
             Mode::Rest | Mode::Peek => theme::round_pill(theme::HEIGHT / 2.0),
             Mode::Alert => theme::round_pill(24.0),
             Mode::Session => theme::round_pill(28.0),
-            Mode::Panel | Mode::Wallpaper | Mode::Polkit => theme::round_menus(28.0),
+            Mode::Panel | Mode::Wallpaper | Mode::Polkit => theme::panel_radius(),
         }
     }
 

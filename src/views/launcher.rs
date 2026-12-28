@@ -43,7 +43,7 @@ fn build(query: &str, selected: usize, complete: bool) -> Rectangle {
     let field = Rectangle::new()
         .width(424.0)
         .height(36.0)
-        .radius(theme::round_menus(18.0))
+        .radius(theme::full_radius(36.0))
         .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
         .padding(Padding {
             top: 0.0,
@@ -69,7 +69,7 @@ fn build(query: &str, selected: usize, complete: bool) -> Rectangle {
         let row = Rectangle::new()
             .width(424.0)
             .height(28.0)
-            .radius(theme::round_menus(14.0))
+            .radius(theme::full_radius(28.0))
             .cursor(Pointer)
             .press(move |_| state::run_shell(&run))
             .padding(Padding { top: 0.0, right: 14.0, bottom: 0.0, left: 14.0 })
@@ -96,7 +96,7 @@ fn build(query: &str, selected: usize, complete: bool) -> Rectangle {
                     Rectangle::new()
                         .width(424.0)
                         .height(28.0)
-                        .radius(theme::round_menus(14.0))
+                        .radius(theme::full_radius(28.0))
                         .cursor(Pointer)
                         .press(move |_| state::run_verb(verb))
                         .padding(Padding {
@@ -142,7 +142,7 @@ fn build(query: &str, selected: usize, complete: bool) -> Rectangle {
                 None => Rectangle::new()
                     .width(20.0)
                     .height(20.0)
-                    .radius(theme::round_menus(10.0))
+                    .radius(theme::full_radius(20.0))
                     .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
                     .align_child(Center, Center)
                     .child(
@@ -175,7 +175,7 @@ fn build(query: &str, selected: usize, complete: bool) -> Rectangle {
                 Rectangle::new()
                     .width(424.0)
                     .height(28.0)
-                    .radius(theme::round_menus(14.0))
+                    .radius(theme::full_radius(28.0))
                     .cursor(Pointer)
                     .press(move |_| state::launch(&app))
                     .on_scroll(scroll)
@@ -226,7 +226,7 @@ fn thumb() -> Rectangle {
             Rectangle::new()
                 .width(65.0)
                 .height(32.0)
-                .radius(theme::round_menus(12.0))
+                .radius(theme::button_radius())
                 .fill(theme::with_opacity(theme::background(), 0.7))
                 .align_child(Center, Center)
                 .child(
@@ -239,7 +239,7 @@ fn thumb() -> Rectangle {
                 ),
         );
 
-    Rectangle::new().width(424.0).height(58.0).radius(theme::round_menus(18.0)).clip().child(Stack::new(vec![
+    Rectangle::new().width(424.0).height(58.0).radius(theme::card_radius()).clip().child(Stack::new(vec![
         Box::new(picture) as Box<dyn Widget>,
         Box::new(veil),
         Box::new(buttons),
@@ -259,7 +259,7 @@ fn marked(rows: Vec<Box<dyn Widget>>, position: usize, _unused: usize, key: u64)
     let marker = Rectangle::new()
         .width(424.0)
         .height(28.0)
-        .radius(theme::round_menus(14.0))
+        .radius(theme::full_radius(28.0))
         .fill(theme::hover())
         .translate(0.0, slide);
 
@@ -288,7 +288,7 @@ fn chips() -> Rectangle {
     let marker = Rectangle::new()
         .width(CHIP)
         .height(CHIP)
-        .radius(theme::round_menus(9.0))
+        .radius(theme::full_radius(CHIP))
         .fill(theme::accent())
         .translate(slide, 0.0);
 
@@ -301,7 +301,7 @@ fn chips() -> Rectangle {
                 Rectangle::new()
                     .width(CHIP)
                     .height(CHIP)
-                    .radius(theme::round_menus(9.0))
+                    .radius(theme::full_radius(CHIP))
                     .cursor(Pointer)
                     .align_child(Center, Center)
                     .child(group_icon(group, color))

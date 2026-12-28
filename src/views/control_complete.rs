@@ -30,7 +30,7 @@ fn cc_buttons(shell: &Shell) -> Rectangle {
     let marker = Rectangle::new()
         .width(cell)
         .height(CC_BUTTON_H)
-        .radius(theme::round_menus(16.0))
+        .radius(theme::button_radius())
         .fill(theme::accent())
         .translate(x, 0.0);
 
@@ -43,7 +43,7 @@ fn cc_buttons(shell: &Shell) -> Rectangle {
                 Rectangle::new()
                     .width(cell)
                     .height(CC_BUTTON_H)
-                    .radius(theme::round_menus(16.0))
+                    .radius(theme::button_radius())
                     .fill(if selected { Color::TRANSPARENT } else { theme::chip_shell(theme::surface()) })
                     .border(if selected { 0.0 } else { theme::outline_width() }, theme::outline())
                     .cursor(Pointer)
@@ -114,7 +114,7 @@ fn cc_mini() -> Rectangle {
     let frame = Rectangle::new()
         .width(FRAME)
         .height(CC_MINI_H)
-        .radius(theme::round_menus(14.0))
+        .radius(theme::button_radius())
         .fill(theme::chip_shell(theme::card())).border(theme::outline_width(), theme::outline())
         .border(1.5, theme::with_opacity(theme::accent(), 0.5))
         .align_child(Center, Center)
@@ -123,7 +123,7 @@ fn cc_mini() -> Rectangle {
     let gear = Rectangle::new()
         .width(GEAR)
         .height(GEAR)
-        .radius(theme::round_menus(12.0))
+        .radius(theme::button_radius())
         .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
         .cursor(Pointer)
         .press_over(theme::chip_shell(theme::surface()), |_| state::toggle_settings())
@@ -181,7 +181,7 @@ fn cc_notifications(shell: &Shell) -> Rectangle {
         .items
         .iter()
         .enumerate()
-        .map(|(index, entry)| Box::new(marked(super::notifications::row(entry), WIDTH, super::notifications::ROW, theme::round_menus(14.0), on(index))) as Box<dyn Widget>)
+        .map(|(index, entry)| Box::new(marked(super::notifications::row(entry), WIDTH, super::notifications::ROW, theme::button_radius(), on(index))) as Box<dyn Widget>)
         .collect();
 
     if rows.is_empty() {
@@ -193,7 +193,7 @@ fn cc_notifications(shell: &Shell) -> Rectangle {
     let clear = Rectangle::new()
         .width(64.0)
         .height(20.0)
-        .radius(theme::round_menus(10.0))
+        .radius(theme::full_radius(20.0))
         .fill(theme::hover())
         .cursor(Pointer)
         .press_over(theme::hover(), |_| notify::clear())
@@ -241,7 +241,7 @@ fn cc_clipboard(shell: &Shell) -> Rectangle {
             let text = Rectangle::new()
                 .width(WIDTH - 16.0 - TRASH - 4.0)
                 .height(LINE)
-                .radius(theme::round_menus(12.0))
+                .radius(theme::button_radius())
                 .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
                 .cursor(Pointer)
                 .press_over(theme::chip_shell(theme::surface()), move |_| crate::clipboard::copy(&copy))
@@ -252,14 +252,14 @@ fn cc_clipboard(shell: &Shell) -> Rectangle {
             let trash = Rectangle::new()
                 .width(TRASH)
                 .height(LINE)
-                .radius(theme::round_menus(12.0))
+                .radius(theme::button_radius())
                 .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
                 .cursor(Pointer)
                 .press_over(theme::chip_shell(theme::surface()), move |_| crate::clipboard::remove(&remove))
                 .align_child(Center, Center)
                 .child(crate::glyph::fa(crate::fa::XMARK, 10.0, 10.0, theme::muted()));
 
-            Box::new(marked(Row::new(children![text, trash]).gap(4.0), WIDTH - 16.0, LINE, theme::round_menus(12.0), on(index))) as Box<dyn Widget>
+            Box::new(marked(Row::new(children![text, trash]).gap(4.0), WIDTH - 16.0, LINE, theme::button_radius(), on(index))) as Box<dyn Widget>
         })
         .collect();
 
@@ -268,7 +268,7 @@ fn cc_clipboard(shell: &Shell) -> Rectangle {
     let clear = Rectangle::new()
         .width(80.0)
         .height(HEAD)
-        .radius(theme::round_menus(10.0))
+        .radius(theme::full_radius(HEAD))
         .fill(theme::hover())
         .cursor(Pointer)
         .press_over(theme::hover(), |_| crate::clipboard::clear())
@@ -320,7 +320,7 @@ fn cc_wallpaper(shell: &Shell) -> Rectangle {
                 let cell = Rectangle::new()
                     .width(cell_w)
                     .height(cell_h)
-                    .radius(theme::round_menus(12.0))
+                    .radius(theme::button_radius())
                     .fill(Image::cover(wallpaper::shown(path)).thumbnail(200, 120))
                     .clip()
                     .cursor(Pointer)
@@ -328,7 +328,7 @@ fn cc_wallpaper(shell: &Shell) -> Rectangle {
 
                 let _ = selected;
 
-                Box::new(marked(cell, cell_w, cell_h, theme::round_menus(12.0), under_cursor || selected)) as Box<dyn Widget>
+                Box::new(marked(cell, cell_w, cell_h, theme::button_radius(), under_cursor || selected)) as Box<dyn Widget>
             })
             .collect();
 
@@ -369,8 +369,8 @@ fn cc_mixer(shell: &Shell) -> Rectangle {
 
     let on_input = shell.mixer_input;
 
-    let output = marked(output, WIDTH, 38.0, theme::round_menus(14.0), shell.cc_keys && !on_input);
-    let input = marked(input, WIDTH, 38.0, theme::round_menus(14.0), shell.cc_keys && on_input);
+    let output = marked(output, WIDTH, 38.0, theme::button_radius(), shell.cc_keys && !on_input);
+    let input = marked(input, WIDTH, 38.0, theme::button_radius(), shell.cc_keys && on_input);
 
     Rectangle::new().width(WIDTH).height(CC_AREA_H).child(Column::new(vec![Box::new(output) as Box<dyn Widget>, Box::new(input), Box::new(lower)]).gap(4.0))
 }
@@ -407,7 +407,7 @@ fn cc_network(shell: &Shell) -> Rectangle {
             Rectangle::new()
                 .width(button_width)
                 .height(HEAD)
-                .radius(theme::round_menus(10.0))
+                .radius(theme::full_radius(HEAD))
                 .fill(theme::hover())
                 .cursor(Pointer)
                 .press_over(theme::hover(), move |_| button_action())
@@ -519,7 +519,7 @@ fn wifi_list(network: &Network, shell: &Shell, height: f32) -> Rectangle {
             let main = Rectangle::new()
                 .width(WIDTH - 16.0 - if point.saved { FORGET + 4.0 } else { 0.0 })
                 .height(LINE)
-                .radius(theme::round_menus(12.0))
+                .radius(theme::button_radius())
                 .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
                 .cursor(Pointer)
                 .press_over(theme::chip_shell(theme::surface()), move |_| crate::network::choose(&ssid))
@@ -547,7 +547,7 @@ fn wifi_list(network: &Network, shell: &Shell, height: f32) -> Rectangle {
                 let trash = Rectangle::new()
                     .width(FORGET)
                     .height(LINE)
-                    .radius(theme::round_menus(12.0))
+                    .radius(theme::button_radius())
                     .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
                     .cursor(Pointer)
                     .press_over(theme::chip_shell(theme::surface()), move |_| crate::network::forget(&forget))
@@ -559,7 +559,7 @@ fn wifi_list(network: &Network, shell: &Shell, height: f32) -> Rectangle {
                 main
             };
 
-            Box::new(marked(row, WIDTH - 16.0, LINE, theme::round_menus(12.0), on(index))) as Box<dyn Widget>
+            Box::new(marked(row, WIDTH - 16.0, LINE, theme::button_radius(), on(index))) as Box<dyn Widget>
         })
         .collect();
 

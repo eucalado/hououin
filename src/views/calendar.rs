@@ -28,7 +28,7 @@ fn calendar(year: i32, month: u32, today: dates::Date) -> Rectangle {
     let title = Rectangle::new()
         .width(150.0)
         .height(24.0)
-        .radius(theme::round_menus(12.0))
+        .radius(theme::button_radius())
         .cursor(Pointer)
         // clicar no título volta para o mês de hoje
         .press(|_| state::reset_month())
@@ -63,7 +63,7 @@ fn calendar(year: i32, month: u32, today: dates::Date) -> Rectangle {
                         Rectangle::new()
                             .width(24.0)
                             .height(CELL_HEIGHT - 1.0)
-                            .radius(theme::round_menus(10.0))
+                            .radius(theme::button_radius())
                             .fill(theme::accent())
                             .align_child(Center, Center)
                             .child(label(&day.to_string(), 11.0).color(theme::surface())),
@@ -82,7 +82,7 @@ fn calendar(year: i32, month: u32, today: dates::Date) -> Rectangle {
     Rectangle::new()
         .width(CALENDAR)
         .height(224.0)
-        .radius(theme::round_menus(18.0))
+        .radius(theme::card_radius())
         .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
         // a roda do mouse passa os meses
         .on_scroll(|scroll| state::shift_month(if scroll.y > 0.0 { 1 } else { -1 }))
@@ -122,7 +122,7 @@ fn card(width: f32) -> Rectangle {
     Rectangle::new()
         .width(width)
         .height(C_HEIGHT)
-        .radius(theme::round_menus(16.0))
+        .radius(theme::card_radius())
         .fill(theme::chip_shell(theme::surface()))
         .border(theme::outline_width(), theme::outline())
 }
@@ -131,7 +131,7 @@ fn month_card(year: i32, month: u32, today: dates::Date) -> Rectangle {
     let title = Rectangle::new()
         .width(130.0)
         .height(24.0)
-        .radius(theme::round_menus(12.0))
+        .radius(theme::button_radius())
         .cursor(Pointer)
         // clicar no título volta para o mês de hoje
         .press(|_| state::reset_month())
@@ -176,7 +176,7 @@ fn month_card(year: i32, month: u32, today: dates::Date) -> Rectangle {
                             Rectangle::new()
                                 .width(C_DAY)
                                 .height(C_DAY)
-                                .radius(theme::round_menus(C_DAY / 2.0))
+                                .radius(theme::full_radius(C_DAY))
                                 .fill(theme::accent())
                                 .align_child(Center, Center)
                                 .child(label(&day.to_string(), 11.0).color(theme::on_accent())),
@@ -251,7 +251,7 @@ fn weather_card() -> Rectangle {
                 Rectangle::new()
                     .width(C_ROW)
                     .height(33.0)
-                    .radius(theme::round_menus(9.0))
+                    .radius(theme::button_radius())
                     .fill(theme::chip_shell(theme::card()))
                     .border(theme::outline_width(), theme::outline())
                     .align_child(Center, Center)
@@ -294,7 +294,7 @@ pub(super) fn chevron(right: bool) -> Rectangle {
     Rectangle::new()
         .width(26.0)
         .height(24.0)
-        .radius(theme::round_menus(12.0))
+        .radius(theme::button_radius())
         .cursor(Pointer)
         .align_child(Center, Center)
         .child(icon)
@@ -304,7 +304,7 @@ fn forecast() -> Rectangle {
     let card = Rectangle::new()
         .width(184.0)
         .height(224.0)
-        .radius(theme::round_menus(18.0))
+        .radius(theme::card_radius())
         .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
         .align_child(Center, Center);
 

@@ -116,7 +116,7 @@ fn density(page: &mut Page, which: Which, title: &str, detail: &str) {
         Rectangle::new()
             .width(28.0)
             .height(28.0)
-            .radius(theme::round_menus(14.0))
+            .radius(theme::full_radius(28.0))
             .fill(theme::hover())
             .cursor(Pointer)
             .press_over(theme::hover(), move |_| settings::step(which, delta))
@@ -127,7 +127,7 @@ fn density(page: &mut Page, which: Which, title: &str, detail: &str) {
     let value = Rectangle::new()
         .width(52.0)
         .height(28.0)
-        .radius(theme::round_menus(10.0))
+        .radius(theme::button_radius())
         .cursor(Pointer)
         .press(move |_| settings::step(which, 0))
         .align_child(Center, Center)
@@ -228,7 +228,7 @@ fn colors(page: &mut Page) {
             let dot = Rectangle::new()
                 .width(34.0)
                 .height(34.0)
-                .radius(theme::round_menus(10.0))
+                .radius(theme::button_radius())
                 .fill(color)
                 .border(if target == Some(index) { 2.0 } else { 1.0 }, if target == Some(index) { theme::text() } else { theme::border() });
 
@@ -241,7 +241,7 @@ fn colors(page: &mut Page) {
     let preview = Rectangle::new()
         .width(page.width)
         .height(64.0)
-        .radius(theme::round_menus(16.0))
+        .radius(theme::card_radius())
         .fill(theme::surface())
         .padding(Padding {
             top: 0.0,
@@ -722,7 +722,7 @@ fn theme_editor(page: &mut Page) {
             Rectangle::new()
                 .width(96.0)
                 .height(34.0)
-                .radius(theme::round_menus(10.0))
+                .radius(theme::button_radius())
                 .fill(amane::Color::from(hex.as_str()))
                 .border(1.0, theme::border())
                 .align_child(Center, Center)
@@ -745,7 +745,7 @@ fn theme_editor(page: &mut Page) {
         let card = Rectangle::new()
             .width(page.width)
             .height(152.0)
-            .radius(theme::round_menus(16.0))
+            .radius(theme::card_radius())
             .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
             .padding(Padding { top: 8.0, right: 16.0, bottom: 8.0, left: 16.0 })
             .align_child(Start, Center)

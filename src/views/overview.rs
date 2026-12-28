@@ -113,7 +113,7 @@ fn card(width: f32, height: f32) -> Rectangle {
     Rectangle::new()
         .width(width)
         .height(height)
-        .radius(theme::round_menus(18.0))
+        .radius(theme::card_radius())
         .fill(theme::chip_shell(theme::card()))
         .border(1.5, theme::with_opacity(theme::accent(), 0.5))
         .align_child(Center, Center)
@@ -145,7 +145,7 @@ fn clock(tall: bool) -> Rectangle {
     Rectangle::new()
         .width(CLOCK)
         .height(total)
-        .radius(theme::round_menus(18.0))
+        .radius(theme::card_radius())
         .cursor(Pointer)
         .press(|_| state::open(Tab::Calendar))
         .child(Column::new(children![
@@ -251,7 +251,7 @@ fn player(tall: bool) -> Rectangle {
 // o cartão do player: por baixo uma mescla de cinza escuro com o acento do tema, por cima a capa
 // esmaecida a 45% (se houver) e, na frente, o conteúdo
 fn backdrop(width: f32, height: f32, art: Option<(std::path::PathBuf, u32)>, content: impl Widget + 'static) -> Rectangle {
-    let radius = theme::round_menus(18.0);
+    let radius = theme::card_radius();
 
     // 30% de acento sobre um cinza escuro: escuro o bastante para o texto branco, ainda no tom do tema
     let (gray, accent) = ((38.0_f32, 38.0_f32, 42.0_f32), theme::accent());
@@ -437,7 +437,7 @@ fn sliders() -> Rectangle {
     let (volume, muted) = (audio.volume(), audio.muted());
     let (microphone, microphone_muted) = (audio.microphone_volume(), audio.microphone_muted());
 
-    let icon = || Rectangle::new().width(26.0).height(22.0).radius(theme::round_menus(8.0)).cursor(Pointer).align_child(Center, Center);
+    let icon = || Rectangle::new().width(26.0).height(22.0).radius(theme::button_radius()).cursor(Pointer).align_child(Center, Center);
 
     let output = Row::new(children![
         icon().press(|_| Audio::toggle_mute()).child(speaker(muted)),
@@ -563,7 +563,7 @@ fn power() -> Rectangle {
     Rectangle::new()
         .width(28.0)
         .height(28.0)
-        .radius(theme::round_menus(14.0))
+        .radius(theme::full_radius(28.0))
         .cursor(Pointer)
         .align_child(Center, Center)
         .press(|_| state::open_session())
@@ -575,7 +575,7 @@ fn umbriel() -> Rectangle {
     Rectangle::new()
         .width(28.0)
         .height(28.0)
-        .radius(theme::round_menus(14.0))
+        .radius(theme::full_radius(28.0))
         .cursor(Pointer)
         .align_child(Center, Center)
         .press(|_| state::open(Tab::Umbriel))

@@ -79,7 +79,7 @@ pub fn view(shell: &Shell) -> Rectangle {
             let card = Rectangle::new()
                 .width(CARD_W)
                 .height(CARD_H)
-                .radius(theme::round_menus(22.0))
+                .radius(theme::card_radius())
                 .clip()
                 .border(2.0, if focus > 0.5 { theme::accent() } else { theme::border() })
                 .fill(amane::Image::cover(wallpaper::shown(file)).thumbnail(480, 300));
@@ -88,7 +88,7 @@ pub fn view(shell: &Shell) -> Rectangle {
             let veil = Rectangle::new()
                 .width(CARD_W)
                 .height(CARD_H)
-                .radius(theme::round_menus(22.0))
+                .radius(theme::card_radius())
                 .fill(theme::with_opacity(theme::background(), (far * 0.28).clamp(0.0, 0.7)));
 
             let face = Rectangle::new()
@@ -291,7 +291,7 @@ fn theme_list(shell: &Shell) -> Rectangle {
                         Rectangle::new()
                             .width(width)
                             .height(ROW)
-                            .radius(theme::round_menus(14.0))
+                            .radius(theme::button_radius())
                             .fill(base)
                             .border(if selected { 2.0 } else { 1.0 }, if selected { theme::accent() } else { theme::border() })
                             .cursor(Pointer)
