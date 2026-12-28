@@ -42,7 +42,9 @@ pub(super) fn call(item: &Item, method: &'static str) {
 // a bandeja: uma pílula pequena abaixo da estendida, centrada no botão da bandeja
 pub const BAR_HEIGHT: f32 = 30.0;
 pub const BAR_GAP: f32 = 6.0;
-pub const BAR_TOP: f32 = theme::TOP + theme::HEIGHT + BAR_GAP;
+pub fn bar_top() -> f32 {
+    theme::top() + theme::HEIGHT + BAR_GAP
+}
 
 // a borda esquerda da bandeja, na janela da pill (a espiada centralizada)
 pub fn bar_left(target_width: f32, count: usize) -> f32 {

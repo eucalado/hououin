@@ -8,7 +8,9 @@ pub const ROW: f32 = 26.0;
 pub const SEPARATOR: f32 = 9.0;
 pub const MENU_PADDING: f32 = 6.0;
 // abaixo da pill
-pub const MENU_TOP: f32 = theme::TOP + theme::HEIGHT + 6.0;
+pub fn menu_top() -> f32 {
+    theme::top() + theme::HEIGHT + 6.0
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Toggle {

@@ -104,10 +104,12 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
 
     let radius = shell.radius.value();
 
+    let top = theme::top();
+
     // o líquido: a pílula e duas gotas (a da frente e a de trás) que a esticam enquanto muda de tamanho
     let blob = |width: f32, height: f32| liquid::Blob {
         x: (theme::WINDOW_WIDTH - width) / 2.0,
-        y: theme::TOP,
+        y: top,
         width,
         height,
         radius,
@@ -138,17 +140,26 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
         .fill(Color::TRANSPARENT)
         .clip()
         .align_child(Center, Start)
-        .on_hover(state::hover)
         .child(content);
 
-    let pill = match mode {
-        Mode::Rest => pill.cursor(Pointer).on_click(|_| state::open(Tab::Overview)),
-        Mode::Peek => pill.cursor(Pointer).on_click(|_| state::peek_click()),
-        Mode::Alert => pill.cursor(Pointer).on_click(|_| state::alert_click()),
+    // quem sente o mouse vai da borda da tela até o pé da pílula: a folga de cima também conta,
+    // senão jogar o ponteiro contra a borda passa por cima dela
+    let reach = Rectangle::new()
+        .width(width)
+        .height(top + height)
+        .padding(amane::Padding { top, right: 0.0, bottom: 0.0, left: 0.0 })
+        .align_child(Center, Start)
+        .on_hover(state::hover)
+        .child(pill);
+
+    let reach = match mode {
+        Mode::Rest => reach.cursor(Pointer).on_click(|_| state::open(Tab::Overview)),
+        Mode::Peek => reach.cursor(Pointer).on_click(|_| state::peek_click()),
+        Mode::Alert => reach.cursor(Pointer).on_click(|_| state::alert_click()),
         // clicar no menu em si não faz nada; clicar fora dele (o fundo) fecha
         // no seletor de papel de parede, uma área vazia volta ao painel
-        Mode::Wallpaper => pill.on_click(|_| state::back_to_panel()),
-        Mode::Panel | Mode::Session | Mode::Polkit => pill.on_click(|_| {}),
+        Mode::Wallpaper => reach.on_click(|_| state::back_to_panel()),
+        Mode::Panel | Mode::Session | Mode::Polkit => reach.on_click(|_| {}),
     };
 
     // a área do mouse é o tamanho final: assim ela não treme durante a animação
@@ -156,9 +167,9 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
 
     let area = InputArea {
         x: ((WINDOW_W - target_width * target_scale) / 2.0) as i32,
-        y: (theme::TOP * target_scale) as i32,
+        y: 0,
         width: (target_width * target_scale).ceil() as i32,
-        height: (target_height * target_scale).ceil() as i32,
+        height: ((top + target_height) * target_scale).ceil() as i32,
     };
 
     let mut areas = vec![area];
@@ -173,7 +184,7 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
     if let Some(left) = bar_left {
         areas.push(InputArea {
             x: (WINDOW_W / 2.0 + (left - theme::WINDOW_WIDTH / 2.0) * target_scale) as i32,
-            y: (tray::BAR_TOP * target_scale) as i32,
+            y: (tray::bar_top() * target_scale) as i32,
             width: (tray::width_of(count) * target_scale).ceil() as i32,
             height: (tray::BAR_HEIGHT * target_scale).ceil() as i32,
         });
@@ -181,17 +192,9 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
 
     let slot = Rectangle::new().width(theme::WINDOW_WIDTH);
 
-    let slot = if bar.is_some() { slot.height(tray::BAR_TOP) } else { slot.height(Parent) };
+    let slot = if bar.is_some() { slot.height(tray::bar_top()) } else { slot.height(Parent) };
 
-    let pill_slot = slot
-        .padding(amane::Padding {
-            top: theme::TOP,
-            right: 0.0,
-            bottom: 0.0,
-            left: 0.0,
-        })
-        .align_child(Center, Start)
-        .child(pill);
+    let pill_slot = slot.align_child(Center, Start).child(reach);
 
     let stage = match bar {
         Some(bar) => Rectangle::new().width(theme::WINDOW_WIDTH).height(Parent).child(Column::new(children![
@@ -265,7 +268,7 @@ pub fn reserve() -> LayerWindow {
 
     LayerWindow::new()
         .width(Full)
-        .height(((theme::TOP + theme::HEIGHT) * scale).ceil())
+        .height(((theme::top() + theme::HEIGHT + theme::window_gap()) * scale).ceil())
         .anchor_vertical(Vertical::Top)
         .layer(Layer::Bottom)
         .space(Zone::Reserve)
@@ -284,7 +287,7 @@ pub fn tray_menu() -> LayerWindow {
     // x lógico → pixel: a janela é centrada e a escala parte do centro
     let area = InputArea {
         x: (WINDOW_W / 2.0 + (menu.x - theme::WINDOW_WIDTH / 2.0) * scale) as i32,
-        y: (tray::MENU_TOP * scale) as i32,
+        y: (tray::menu_top() * scale) as i32,
         width: (tray::MENU_WIDTH * scale).ceil() as i32,
         height: (menu.height() * scale).ceil() as i32,
     };
@@ -316,7 +319,7 @@ pub fn tray_menu() -> LayerWindow {
             .width(theme::WINDOW_WIDTH)
             .height(Parent)
             .padding(amane::Padding {
-                top: tray::MENU_TOP,
+                top: tray::menu_top(),
                 right: 0.0,
                 bottom: 0.0,
                 left: menu.x,

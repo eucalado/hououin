@@ -458,6 +458,22 @@ fn pill(page: &mut Page) {
         Range { min: 0.0, max: 2.0, step: 0.1, label: controls::seconds },
     );
 
+    controls::slider(
+        page,
+        "pill_top_gap",
+        "Distância do topo",
+        "Vão até a borda da tela; com 0 a pílula encosta",
+        Range { min: 0.0, max: theme::MAX_TOP, step: 1.0, label: controls::pixels },
+    );
+
+    controls::slider(
+        page,
+        "pill_window_gap",
+        "Espaço até as janelas",
+        "Soma ao gap do compositor; negativo aproxima",
+        Range { min: theme::MIN_WINDOW_GAP, max: theme::MAX_WINDOW_GAP, step: 1.0, label: controls::pixels },
+    );
+
     page.end_group();
 }
 

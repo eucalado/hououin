@@ -8,8 +8,20 @@ use crate::settings::{self, Settings};
 
 pub const FONT: &str = "Poppins";
 
-// distância entre a pill e o topo da tela
-pub const TOP: f32 = 6.0;
+// distância entre a pill e o topo da tela (ajuste "Distância do topo")
+pub const MAX_TOP: f32 = 20.0;
+
+pub fn top() -> f32 {
+    Settings::read().number("pill_top_gap").clamp(0.0, MAX_TOP)
+}
+
+// quanto o espaço reservado passa do pé da pílula (ajuste "Espaço até as janelas"); negativo o encurta
+pub const MIN_WINDOW_GAP: f32 = -10.0;
+pub const MAX_WINDOW_GAP: f32 = 40.0;
+
+pub fn window_gap() -> f32 {
+    Settings::read().number("pill_window_gap").clamp(MIN_WINDOW_GAP, MAX_WINDOW_GAP)
+}
 
 // a janela é fixa e maior que a pill; só a área da pill recebe o mouse
 pub const WINDOW_WIDTH: f32 = 1000.0;

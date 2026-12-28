@@ -111,7 +111,7 @@ When you switch tabs the content scrolls to the left.
 The Music tab has the cover, progress (click to seek), controls and the spectrum. The spectrum needs `cava` installed.
 When the volume changes from outside (keyboard keys), the pill shows the bar.
 
-In the extended pill, turn the mouse wheel over the clock to open the app menu, or over the music to open the player. Over the volume, the wheel changes the volume. In the menu, just rest the pointer on a tab to switch to it.
+In the extended pill, turn the mouse wheel over the clock to open the app menu, or over the music to open the player. Over the volume, the wheel changes the volume. In the menu, click a tab to switch to it; the mouse wheel over the tabs and the left and right arrow keys also work.
 In the app menu, type, pick with the arrows and press Enter. The Sound tab has the overall volume and the per-application volume, under Output and Input.
 
 The power button opens the session menu (also through `amane ipc call session`).
@@ -289,9 +289,9 @@ Pages for the ipc: `usuario`, `aparencia`, `cores`, `lancador`, `wallpaper`, `pi
 | Colors | scheme (Default, Dynamic, Catppuccin, Gruvbox, Nord, Rosé Pine), light/dark mode, manual accent, saturation and contrast |
 | Launcher | visible rows, icons, descriptions, remember search, close on launch, Esc clears first, `>` commands (settings, colors, wallpaper, mixer, lock, session); `!command` runs the text in the shell (`sh -c`), like `!htop` or `!kitty -e btop` |
 | Wallpaper | folder, transition (none, fade, zoom, circle: the new image grows out of the pill at the top of the screen) and duration, shuffle with interval, colors follow the image |
-| Pill | music, date, workspaces, volume, tray, 24 h or 12 h clock, seconds, delay before extending (0 to 2 s with the mouse resting on the pill; 0 is instant) |
+| Pill | music, date, workspaces, volume, tray, 24 h or 12 h clock, seconds, delay before extending (0 to 2 s with the mouse resting on the pill; 0 is instant), distance from the top edge (0 to 20 px, 6 by default; the gap also reacts to the pointer), space between the pill and the windows (-10 to 40 px added to the reserved space, 0 by default; the compositor gap comes on top of it) |
 | Notifications | alerts on the pill, do not disturb, alert duration, test notification |
-| Behavior | click outside closes, switching tabs and opening wallpapers on hover, animation speed, reduce motion |
+| Behavior | click outside closes, opening wallpapers on hover, animation speed, reduce motion |
 | Weather | place name, latitude and longitude (they win over the name), Celsius or Fahrenheit, interval, refresh now |
 | Integrations | exports the colors to other programs (below) |
 | Floating widgets | clock, weather, CPU, memory and temperature cards over the wallpaper, in one of the four corners |

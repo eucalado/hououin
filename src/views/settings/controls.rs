@@ -216,6 +216,11 @@ pub fn minutes(value: f32) -> String {
     format!("{value:.0} min")
 }
 
+pub fn pixels(value: f32) -> String {
+    // somar zero tira o sinal de um "-0"
+    format!("{:.0} px", value + 0.0)
+}
+
 pub fn seconds(value: f32) -> String {
     format!("{value:.1} s")
 }

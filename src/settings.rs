@@ -94,6 +94,10 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("clock_24_hour", "true"),
     // segundos de mouse parado sobre a pílula antes de ela estender (0 é na hora)
     ("pill_extend_delay", "0"),
+    // pixels entre a pílula e a borda de cima da tela
+    ("pill_top_gap", "6"),
+    // pixels a mais (ou a menos) no espaço reservado, entre a pílula e as janelas
+    ("pill_window_gap", "0"),
     ("clock_seconds", "false"),
     // notificações
     ("notify_toasts", "true"),
