@@ -75,5 +75,5 @@ fn footer(prompt: &PromptUi, width: f32) -> Rectangle {
         .width(width)
         .height(16.0)
         .align_child(Center, Center)
-        .child(Text::new(tr(&text)).size(10.0).weight(Weight::Light).color(color))
+        .child(Text::new(tr(&text)).size(10.0).weight(Weight::Regular).color(color))
 }

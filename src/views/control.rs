@@ -213,7 +213,7 @@ fn notifications() -> Rectangle {
         .cursor(Pointer)
         .press_over(theme::hover(), |_| notify::clear())
         .align_child(Center, Center)
-        .child(label("Limpar", 9.0).color(theme::muted()));
+        .child(label("Limpar", 10.0).color(theme::muted()));
 
     // título e o botão de limpar na mesma linha
     let mut head: Vec<Box<dyn Widget>> = vec![Box::new(text(

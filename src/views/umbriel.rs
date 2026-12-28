@@ -101,7 +101,7 @@ fn bubble(
 fn stacked(width: f32, svg: &str, name: &str, ink: Color, text: Color) -> Column {
     Column::new(children![
         Rectangle::new().width(width).height(18.0).align_child(Center, Center).child(icon(svg, 15.0, ink)),
-        Rectangle::new().width(width).height(13.0).align_child(Center, Center).child(label(name, 9.0).color(text)),
+        Rectangle::new().width(width).height(14.0).align_child(Center, Center).child(label(name, 10.0).color(text)),
     ])
     .gap(2.0)
 }

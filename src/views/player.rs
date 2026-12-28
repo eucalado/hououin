@@ -274,8 +274,8 @@ pub fn complete() -> Rectangle {
     let (elapsed, total) = if length.is_zero() { (String::new(), String::new()) } else { (time(position), time(length)) };
 
     let times = Row::new(children![
-        Rectangle::new().width(C_INFO / 2.0).height(12.0).align_child(Start, Center).child(label(&elapsed, 9.0).color(theme::muted())),
-        Rectangle::new().width(C_INFO / 2.0).height(12.0).align_child(amane::End, Center).child(label(&total, 9.0).color(theme::muted())),
+        Rectangle::new().width(C_INFO / 2.0).height(13.0).align_child(Start, Center).child(label(&elapsed, 10.0).color(theme::muted())),
+        Rectangle::new().width(C_INFO / 2.0).height(13.0).align_child(amane::End, Center).child(label(&total, 10.0).color(theme::muted())),
     ]);
 
     let buttons = Row::new(children![

@@ -69,6 +69,28 @@ pub fn ipc_launcher(_: &[String]) -> String {
     }
 }
 
+// abre o menu de uma aba, ou fecha se ele já é o que está na tela (para os comandos de uma aba só)
+fn toggle_menu(tab: Tab) -> String {
+    let showing = {
+        let shell = Shell::read();
+
+        shell.mode == Mode::Panel && shell.tab == tab && !shell.settings
+    };
+
+    if showing {
+        close();
+        String::from("fechado")
+    } else {
+        open(tab);
+        String::from("aberto")
+    }
+}
+
+// amane ipc call calendar: o calendário com o clima
+pub fn ipc_calendar(_: &[String]) -> String {
+    toggle_menu(Tab::Calendar)
+}
+
 // amane ipc call session
 pub fn ipc_session(_: &[String]) -> String {
     let open_now = Shell::read().mode == Mode::Session;
@@ -97,6 +119,7 @@ pub fn ipc_wallpaper(_: &[String]) -> String {
 
 // ---------- escolher a pasta dos wallpapers (nos ajustes) ----------
 
+// amane ipc call media: o menu da música (abre ou fecha)
 // amane ipc call media play-pause|next|previous: para as teclas de mídia do compositor
 pub fn ipc_media(arguments: &[String]) -> String {
     let playing = Media::read().playing();
@@ -125,7 +148,9 @@ pub fn ipc_media(arguments: &[String]) -> String {
             media_key(MediaKey::PlayPause, before.clone());
         }
         Some("play" | "pause" | "stop") => {}
-        Some("play-pause" | "toggle") | None => {
+        // sem argumento, o comando é o menu da música, não uma tecla de mídia
+        None => return toggle_menu(Tab::Music),
+        Some("play-pause" | "toggle") => {
             Media::play_pause();
             media_key(MediaKey::PlayPause, before.clone());
         }

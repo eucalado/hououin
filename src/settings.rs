@@ -58,6 +58,8 @@ const DEFAULTS: &[(&str, &str)] = &[
     // lançador
     ("launcher_visible", "6"),
     ("launcher_sort", "alphabet"),
+    // "list" (nomes) ou "grid" (só os ícones, em grade)
+    ("launcher_layout", "list"),
     // OSD: eventos do sistema na pílula
     ("osd_volume", "true"),
     ("osd_mic", "true"),

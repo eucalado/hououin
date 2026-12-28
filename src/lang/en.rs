@@ -139,6 +139,10 @@ pub const EN: &[(&str, &str)] = &[
     ("não consegui gravar o arquivo", "could not write the file"),
     // ---------- ajustes: lançador ----------
     ("Resultados visíveis", "Visible results"),
+    ("Formato do menu", "Menu layout"),
+    ("Lista mostra nomes e descrições; Grade mostra os ícones com o nome embaixo, com rolagem", "List shows names and descriptions; Grid shows the icons with the name under each, with scrolling"),
+    ("Lista", "List"),
+    ("Grade", "Grid"),
     ("Quantas linhas aparecem antes da lista rolar", "How many rows show before the list scrolls"),
     ("Ordem da lista", "List order"),
     (r#"Em "Mais usados" os programas que você mais abre pelo lançador vêm primeiro"#, r#"In "Most used" the programs you open most from the launcher come first"#),

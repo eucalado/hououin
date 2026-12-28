@@ -76,8 +76,9 @@ pub(super) fn panel_key(tab: Tab, key: Key) {
         let mut query = Shell::read().query.clone();
 
         match key {
-            Key::Up => move_selection(-1),
-            Key::Down | Key::Tab => move_selection(1),
+            Key::Up => step_selection(false),
+            Key::Down => step_selection(true),
+            Key::Tab => move_selection(1),
             Key::Left => step_tab(-1),
             Key::Right => step_tab(1),
             Key::Enter => launch_selected(),

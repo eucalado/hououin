@@ -288,6 +288,45 @@ pub fn groups_available() -> Vec<usize> {
     (0..GROUPS.len()).filter(|&group| group == 0 || apps.list().iter().any(|app| in_group(app, group))).collect()
 }
 
+// o formato do menu de aplicativos: lista (padrão) ou grade só de ícones
+pub const GRID_COLUMNS: usize = 6;
+
+pub fn grid() -> bool {
+    Settings::read().text("launcher_layout") == "grid"
+}
+
+// a seta para baixo na grade desce pela coluna e, no fim dela, passa ao começo da próxima; a seta para
+// cima faz o caminho de volta (do alto de uma coluna ao pé da anterior). Nas pontas, fica onde está
+pub fn grid_step(selected: usize, count: usize, down: bool) -> usize {
+    let column = selected % GRID_COLUMNS;
+
+    if down {
+        if selected + GRID_COLUMNS < count {
+            return selected + GRID_COLUMNS;
+        }
+
+        return if column + 1 < GRID_COLUMNS && column + 1 < count { column + 1 } else { selected };
+    }
+
+    if selected >= GRID_COLUMNS {
+        return selected - GRID_COLUMNS;
+    }
+
+    if column == 0 {
+        return selected;
+    }
+
+    // o último item da coluna anterior
+    let previous = column - 1;
+
+    previous + GRID_COLUMNS * ((count - 1 - previous) / GRID_COLUMNS)
+}
+
+// a primeira linha da grade que aparece: a janela acompanha a seleção, como na lista
+pub fn first_row(selected: usize, rows_shown: usize) -> usize {
+    (selected / GRID_COLUMNS).saturating_sub(rows_shown.saturating_sub(1))
+}
+
 pub fn search(query: &str) -> Vec<DesktopApp> {
     let apps = Apps::read();
 
@@ -328,6 +367,35 @@ pub fn launch(app: &DesktopApp) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn grid_arrows_run_down_the_columns() {
+        // 14 apps: duas linhas cheias e uma de duas (colunas 0 e 1 têm 3 itens; as outras, 2)
+        assert_eq!(super::grid_step(0, 14, true), 6);
+        assert_eq!(super::grid_step(6, 14, true), 12);
+        // o pé da coluna 0 passa ao alto da coluna 1
+        assert_eq!(super::grid_step(12, 14, true), 1);
+        // o pé da coluna 2 (índice 8) passa ao alto da coluna 3
+        assert_eq!(super::grid_step(8, 14, true), 3);
+        // a última coluna não tem para onde ir
+        assert_eq!(super::grid_step(11, 14, true), 11);
+        // com poucos apps, a coluna seguinte pode nem existir
+        assert_eq!(super::grid_step(2, 3, true), 2);
+
+        // para cima: de volta pela coluna e, no alto, ao pé da anterior
+        assert_eq!(super::grid_step(12, 14, false), 6);
+        assert_eq!(super::grid_step(1, 14, false), 12);
+        assert_eq!(super::grid_step(3, 14, false), 8);
+        assert_eq!(super::grid_step(0, 14, false), 0);
+    }
+
+    #[test]
+    fn grid_window_follows_the_selection() {
+        assert_eq!(super::first_row(0, 3), 0);
+        assert_eq!(super::first_row(17, 3), 0);
+        assert_eq!(super::first_row(18, 3), 1);
+        assert_eq!(super::first_row(60, 3), 8);
+    }
+
     use super::*;
 
     #[test]

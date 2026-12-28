@@ -203,6 +203,23 @@ pub fn pick_group(index: usize) {
     Shell::write().selected = 0;
 }
 
+// as setas do menu de apps: na grade andam pelas colunas; na lista (ou numa busca com "!" ou ">"), item a item
+pub fn step_selection(down: bool) {
+    let query = Shell::read().query.clone();
+
+    if launcher::grid() && launcher::shell(&query).is_none() && !launcher::command(&query) {
+        let count = launcher::search(&query).len();
+
+        let mut shell = Shell::write();
+
+        shell.selected = launcher::grid_step(shell.selected.min(count.saturating_sub(1)), count, down);
+
+        return;
+    }
+
+    move_selection(if down { 1 } else { -1 });
+}
+
 pub fn move_selection(step: isize) {
     let query = Shell::read().query.clone();
     let count = if launcher::shell(&query).is_some() {

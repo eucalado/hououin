@@ -540,7 +540,8 @@ pub fn from_seed(seed: Color, light: bool, saturation: f32, contrast: f32) -> Co
             hover: tone(hue, 0.30, 0.95 - 0.13 * c),
             border: with_opacity(text, 0.16),
             text,
-            muted: tone(hue, 0.18, 0.40),
+            // escuro o bastante para ler a 10 pontos (contraste de 4,5 ou mais sobre a superfície)
+            muted: tone(hue, 0.18, 0.34),
             accent: tone(hue, accent_sat, 0.42),
             on_accent: Color::WHITE,
             card: tone(hue, 0.35, 0.97 - 0.015 * c),
@@ -594,7 +595,12 @@ pub fn adjust(mut colors: Colors, light: bool, saturation: f32, contrast: f32) -
         colors.hover = flip(colors.hover);
         colors.card = flip(colors.card);
         colors.text = flip(colors.text);
-        colors.muted = flip(colors.muted);
+        // o cinza do texto secundário, escuro o bastante para ler a 10 pontos sobre o claro
+        colors.muted = {
+            let (h, s, l) = to_hsl(flip(colors.muted));
+
+            from_hsl(h, s, l.min(0.35))
+        };
         colors.accent = darken(colors.accent, 0.45);
         colors.lavender = darken(colors.lavender, 0.45);
         colors.urgent = darken(colors.urgent, 0.45);
@@ -730,6 +736,37 @@ mod tests {
         let colors = from_seed(Color::rgb(80, 120, 200), true, 1.0, 1.0);
 
         assert!(to_hsl(colors.text).2 < to_hsl(colors.background).2 - 0.5);
+    }
+
+    // a razão de contraste entre duas cores (WCAG): 4,5 é o mínimo para texto pequeno
+    fn ratio(first: Color, second: Color) -> f32 {
+        let luminance = |color: Color| {
+            let linear = |value: u8| {
+                let value = f32::from(value) / 255.0;
+
+                if value <= 0.03928 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+            };
+
+            0.2126 * linear(color.red()) + 0.7152 * linear(color.green()) + 0.0722 * linear(color.blue())
+        };
+
+        let (light, dark) = (luminance(first).max(luminance(second)), luminance(first).min(luminance(second)));
+
+        (light + 0.05) / (dark + 0.05)
+    }
+
+    #[test]
+    fn muted_text_reads_on_a_light_theme() {
+        for seed in [Color::rgb(80, 120, 200), Color::rgb(60, 180, 90), Color::rgb(220, 120, 40), Color::rgb(170, 70, 190)] {
+            let colors = from_seed(seed, true, 1.0, 1.0);
+
+            assert!(ratio(colors.muted, colors.surface) >= 4.5, "sobre a superfície");
+            assert!(ratio(colors.muted, colors.background) >= 4.5, "sobre o fundo");
+        }
+
+        let flipped = adjust(PADRAO, true, 1.0, 1.0);
+
+        assert!(ratio(flipped.muted, flipped.surface) >= 4.5, "esquema fixo, sobre a superfície");
     }
 
     #[test]

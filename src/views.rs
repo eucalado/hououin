@@ -49,9 +49,10 @@ use amane::{Center, Rectangle, Text, Weight};
 use crate::theme;
 
 pub fn label(text: &str, size: f32) -> Text {
+    // o traço fino cansa a vista em letra pequena: até 10 pontos o peso é o normal
     Text::new(crate::lang::tr(text))
         .size(size)
-        .weight(Weight::Light)
+        .weight(if size <= 10.0 { Weight::Regular } else { Weight::Light })
         .color(theme::text())
 }
 

@@ -221,8 +221,8 @@ fn weather_card() -> Rectangle {
         let (first, second) = two_lines(&crate::lang::tr(message));
 
         let lines = Column::new(children![
-            centered(16.0, amane::Text::new(first).size(10.0).weight(amane::Weight::Light).color(theme::muted())),
-            centered(16.0, amane::Text::new(second).size(10.0).weight(amane::Weight::Light).color(theme::muted())),
+            centered(16.0, amane::Text::new(first).size(10.0).weight(amane::Weight::Regular).color(theme::muted())),
+            centered(16.0, amane::Text::new(second).size(10.0).weight(amane::Weight::Regular).color(theme::muted())),
         ]);
 
         return card.align_child(Center, Center).child(lines);

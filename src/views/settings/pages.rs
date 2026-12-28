@@ -344,6 +344,14 @@ fn colors(page: &mut Page) {
 }
 
 fn launcher(page: &mut Page) {
+    controls::choice(
+        page,
+        "launcher_layout",
+        "Formato do menu",
+        "Lista mostra nomes e descrições; Grade mostra os ícones com o nome embaixo, com rolagem",
+        &[("list", "Lista"), ("grid", "Grade")],
+    );
+
     controls::slider(
         page,
         "launcher_visible",

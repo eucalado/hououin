@@ -108,6 +108,7 @@ fn main() {
         .ipc("session", state::ipc_session)
         .ipc("alert", state::ipc_alert)
         .ipc("media", state::ipc_media)
+        .ipc("calendar", state::ipc_calendar)
         .ipc("tray", tray::ipc)
         .ipc("volume", state::ipc_volume)
         .ipc("lock", lock::ipc)

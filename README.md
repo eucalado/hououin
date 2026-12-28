@@ -94,6 +94,8 @@ When one is missing, the place where it shows up says so instead of staying empt
 | `amane ipc call control` | opens or closes the control center |
 | `amane ipc call umbriel` | opens or closes the Umbriel menu |
 | `amane ipc call toggle-launcher` | opens or closes the program launcher |
+| `amane ipc call media` | opens or closes the music menu (with an argument, `play-pause`, `next` and `previous` are the media keys) |
+| `amane ipc call calendar` | opens or closes the calendar and weather menu |
 | `amane ipc call settings [page]` | opens or closes the settings |
 | arrows ← → | move from menu to menu (in the wallpaper picker, from wallpaper to wallpaper) |
 | `amane ipc call tray` | shows what the tray sees (registered, found, items) |
@@ -287,7 +289,7 @@ Pages for the ipc: `usuario`, `aparencia`, `cores`, `lancador`, `wallpaper`, `pi
 | User | the name and photo shown in the overview and on the lock screen (empty: the system name and `~/.face`) |
 | Appearance | pill and menu density (70% to 140%), background opacity, reduce transparency, sci-fi details, bubble outline (turns on or off the thin line around cards and buttons in the menus and settings; its strength is that of "Shell border") |
 | Colors | scheme (Default, Dynamic, Catppuccin, Gruvbox, Nord, Rosé Pine), light/dark mode, manual accent, saturation and contrast |
-| Launcher | visible rows, icons, descriptions, remember search, close on launch, Esc clears first, `>` commands (settings, colors, wallpaper, mixer, lock, session); `!command` runs the text in the shell (`sh -c`), like `!htop` or `!kitty -e btop` |
+| Launcher | layout (list or icon grid), visible rows, icons, descriptions, remember search, close on launch, Esc clears first, `>` commands (settings, colors, wallpaper, mixer, lock, session); `!command` runs the text in the shell (`sh -c`), like `!htop` or `!kitty -e btop` |
 | Wallpaper | folder, transition (none, fade, zoom, circle: the new image grows out of the pill at the top of the screen) and duration, shuffle with interval, colors follow the image |
 | Pill | music, date, workspaces, volume, tray, 24 h or 12 h clock, seconds, delay before extending (0 to 2 s with the mouse resting on the pill; 0 is instant), distance from the top edge (0 to 20 px, 6 by default; the gap also reacts to the pointer), space between the pill and the windows (-10 to 40 px added to the reserved space, 0 by default; the compositor gap comes on top of it) |
 | Notifications | alerts on the pill, do not disturb, alert duration, test notification |
@@ -375,6 +377,8 @@ In the bottom left corner of the picker there are four buttons: **themes** (the 
 ### Launcher: categories
 
 Under the search there is a single row of icons (all, internet, media, audio, text and office, development, graphics, games, system); the chosen one sits in a square pill with the theme's accent, which slides from one to another. The categories come from the `Categories=` field of the `.desktop` files, and only the ones that have some program appear. The list selection also slides when using the arrows or scrolling. With the icon row, the launcher shows at most 5 results at a time.
+
+Settings > Launcher > **Menu layout** switches between the list (names and descriptions) and a **grid** of icons with the name under each, six per row. In the grid each icon has the app name under it, the mouse wheel moves one row at a time, the down arrow goes down the column and, at its end, continues at the top of the next one (the up arrow goes back the same way), Tab moves one app, Enter opens the selected one, and a thin bar on the edge shows how far you have scrolled. The categories become a column of small icons beside the search. Searches that start with `!` or `>` still show their list. In the complete menu style, the wallpaper strip at the top shows the upper part of the picture (so a portrait's face stays in view) and the Apps menu now has the same height as the other tabs.
 
 ### Icons from themes that follow the scheme (YAMIS)
 

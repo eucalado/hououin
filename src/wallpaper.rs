@@ -143,6 +143,65 @@ fn converted(path: &Path) -> PathBuf {
     folder().join(format!("{:016x}.png", hasher.finish()))
 }
 
+// a largura e a altura de um PNG ou JPEG, lidas só do cabeçalho; a última consultada fica guardada,
+// porque a faixa do menu pergunta a cada quadro
+pub fn size(path: &Path) -> Option<(u32, u32)> {
+    type Known = Option<(PathBuf, Option<(u32, u32)>)>;
+
+    static LAST: Mutex<Known> = Mutex::new(None);
+
+    let mut last = LAST.lock().ok()?;
+
+    if let Some((_, size)) = last.as_ref().filter(|(known, _)| known == path) {
+        return *size;
+    }
+
+    let size = fs::read(path).ok().and_then(|bytes| read_size(&bytes));
+
+    *last = Some((path.to_path_buf(), size));
+
+    size
+}
+
+fn read_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    let be32 = |at: usize| bytes.get(at..at + 4).map(|part| u32::from_be_bytes([part[0], part[1], part[2], part[3]]));
+    let be16 = |at: usize| bytes.get(at..at + 2).map(|part| u32::from(u16::from_be_bytes([part[0], part[1]])));
+
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        return Some((be32(16)?, be32(20)?)).filter(|&(width, height)| width > 0 && height > 0);
+    }
+
+    if !bytes.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+
+    // JPEG: anda pelos blocos até o de quadro (SOF), que traz a altura e a largura
+    let mut at = 2;
+
+    while at + 4 <= bytes.len() {
+        if bytes[at] != 0xFF {
+            return None;
+        }
+
+        let marker = bytes[at + 1];
+
+        if marker == 0xFF {
+            at += 1;
+            continue;
+        }
+
+        let length = be16(at + 2)? as usize;
+
+        if (0xC0..=0xCF).contains(&marker) && !matches!(marker, 0xC4 | 0xC8 | 0xCC) {
+            return Some((be16(at + 7)?, be16(at + 5)?)).filter(|&(width, height)| width > 0 && height > 0);
+        }
+
+        at += 2 + length;
+    }
+
+    None
+}
+
 // onde ficam as cópias em PNG
 pub fn folder() -> PathBuf {
     crate::paths::cache().unwrap_or_else(|| PathBuf::from("/tmp/hououin")).join("wall")
@@ -501,5 +560,26 @@ mod tests {
     fn shortens_home() {
         // sem HOME conhecido o caminho fica como está
         assert_eq!(name_of(Path::new("/a/b")), "b");
+    }
+}
+
+#[cfg(test)]
+mod size_tests {
+    use super::read_size;
+
+    #[test]
+    fn reads_png_and_jpeg_headers() {
+        let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, b'I', b'H', b'D', b'R'];
+        png.extend_from_slice(&1920u32.to_be_bytes());
+        png.extend_from_slice(&1080u32.to_be_bytes());
+
+        assert_eq!(read_size(&png), Some((1920, 1080)));
+
+        // SOI, um bloco APP0 de 4 bytes, depois o SOF0 com 1080 de altura e 1920 de largura
+        let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0xFF, 0xC0, 0x00, 0x11, 0x08, 0x04, 0x38, 0x07, 0x80, 0x03];
+
+        assert_eq!(read_size(&jpeg), Some((1920, 1080)));
+        assert_eq!(read_size(b"GIF89a"), None);
+        assert_eq!(read_size(&[]), None);
     }
 }
