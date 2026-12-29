@@ -11,6 +11,8 @@ use crate::views::label;
 use crate::wallpaper::{self, Wallpaper};
 
 pub fn build(shown: SettingsPage, page: &mut Page) {
+    page.scope(&format!("{shown:?}"));
+
     match shown {
         SettingsPage::User => user(page),
         SettingsPage::Appearance => appearance(page),
@@ -28,6 +30,7 @@ pub fn build(shown: SettingsPage, page: &mut Page) {
 }
 
 fn user(page: &mut Page) {
+    page.group("Perfil");
     controls::field(
         page,
         "user_name",
@@ -53,10 +56,12 @@ fn user(page: &mut Page) {
 }
 
 fn appearance(page: &mut Page) {
+    page.group("Tamanho");
     density(page, Which::Pill, "Densidade da pílula", "Tamanho da pílula, dos avisos e da sessão");
     density(page, Which::Menus, "Densidade dos menus", "Tamanho do painel, do seletor de papel de parede e destes ajustes");
     page.end_group();
 
+    page.group("Transparência");
     controls::slider(
         page,
         "panel_opacity",
@@ -78,6 +83,7 @@ fn appearance(page: &mut Page) {
 
     let percent = |step: f32| Range { min: 0.0, max: 1.0, step, label: controls::plain };
 
+    page.group("Destaque e estilo dos menus");
     controls::switch(page, "hover_highlight", "Destaque ao passar o mouse", "O botão sob o ponteiro muda para a cor de destaque secundária, em todos os menus");
 
     controls::switch(page, "hover_sweep", "Varredura no destaque", "A cor entra da esquerda para a direita, como no menu de sessão do suzuha (usa mais memória de vídeo)");
@@ -92,17 +98,21 @@ fn appearance(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Arredondamento");
     controls::slider(page, "round_pill", "Cantos da pílula", "Arredondamento da pílula e dos avisos; 100% é o visual de sempre", percent(0.05));
     controls::slider(page, "round_menus", "Cantos dos menus", "Arredondamento dos menus e do overview; 100% é o visual de sempre", percent(0.05));
     page.end_group();
 
+    page.group("Bordas");
     controls::slider(page, "border_pill", "Borda da pílula", "Intensidade do contorno da pílula; 0 remove", percent(0.01));
     controls::slider(page, "border_shell", "Borda do shell", "Intensidade do contorno dos menus e dos cartões; 0 remove", percent(0.01));
     page.end_group();
 
+    page.group("Contorno das bolhas");
     controls::switch(page, "bubble_outline", "Contorno das bolhas", "Traço fino em volta dos cartões e botões dos menus e destes ajustes, com a força de \"Borda do shell\"");
     page.end_group();
 
+    page.group("Opacidade dos destaques");
     controls::slider(page, "chip_pill", "Destaques da pílula", "Opacidade das pílulas de destaque na pílula estendida", percent(0.01));
     controls::slider(page, "chip_shell", "Destaques do shell", "Opacidade das pílulas e cartões de destaque nos menus", percent(0.01));
     page.end_group();
@@ -267,6 +277,7 @@ fn colors(page: &mut Page) {
     if creating {
         theme_editor(page);
     } else {
+        page.group("Tema próprio");
         controls::action(
             page,
             "Tema próprio",
@@ -298,11 +309,13 @@ fn colors(page: &mut Page) {
 
     let options: Vec<(&str, &str)> = options.iter().map(|(value, name)| (value.as_str(), name.as_str())).collect();
 
+    page.group("Esquema de cores");
     controls::choice(page, "scheme", "Esquema de cores", "A família de cores da pílula; seus temas salvos aparecem aqui", &options);
 
     saved_themes(page, &saved);
 
 
+    page.group("Modo de cor e acento");
     controls::choice(
         page,
         "color_mode",
@@ -317,6 +330,7 @@ fn colors(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Saturação e contraste");
     controls::slider(
         page,
         "saturation",
@@ -344,6 +358,7 @@ fn colors(page: &mut Page) {
 }
 
 fn launcher(page: &mut Page) {
+    page.group("Aparência da lista");
     controls::choice(
         page,
         "launcher_layout",
@@ -383,6 +398,7 @@ fn launcher(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Comandos com >");
     controls::switch(page, "launcher_commands", "Modo de comandos", "O prefixo > abre comandos da pílula no lugar dos aplicativos");
     controls::switch(page, "command_settings", ">settings", "Abre estes ajustes");
     controls::switch(page, "command_colors", ">colors", "Abre as cores");
@@ -400,6 +416,7 @@ fn wallpaper_page(page: &mut Page) {
         None => String::from("nenhuma pasta escolhida"),
     };
 
+    page.group("Pasta e transição");
     controls::action(page, "Pasta dos papéis de parede", &folder, "Escolher", Style::Plain, state::browse_start);
 
     controls::choice(
@@ -420,6 +437,7 @@ fn wallpaper_page(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Troca automática");
     controls::switch(page, "wallpaper_shuffle", "Papel de parede aleatório", "Escolhe outra imagem da pasta de tempos em tempos");
 
     controls::slider(
@@ -445,6 +463,7 @@ fn count_images(folder: &std::path::Path) -> String {
 }
 
 fn pill(page: &mut Page) {
+    page.group("Itens da pílula");
     controls::switch(page, "pill_music", "Música", "Nome da faixa à esquerda da pílula estendida");
     controls::switch(page, "pill_date", "Data", "Dia da semana e data ao lado da música");
     controls::switch(page, "pill_workspaces", "Workspaces", "Indicador de workspaces");
@@ -453,11 +472,13 @@ fn pill(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Relógio");
     controls::switch(page, "clock_24_hour", "Relógio de 24 horas", "Desligado mostra 12 horas com AM/PM");
     controls::switch(page, "clock_seconds", "Mostrar segundos", "Inclui os segundos no relógio da pílula");
 
     page.end_group();
 
+    page.group("Espaço e tempo");
     controls::slider(
         page,
         "pill_extend_delay",
@@ -486,6 +507,7 @@ fn pill(page: &mut Page) {
 }
 
 fn notifications(page: &mut Page) {
+    page.group("Avisos e não perturbe");
     controls::switch(page, "notify_toasts", "Avisos na pílula", "Mostra cada notificação nova na pílula por um instante");
     controls::switch(page, "notify_dnd", "Não perturbe", "Guarda as notificações no histórico sem mostrar na pílula");
     controls::switch(page, "notify_dnd_schedule", "Não perturbe agendado", "Liga sozinho no horário abaixo, todo dia; vale também se passar da meia-noite");
@@ -507,6 +529,7 @@ fn notifications(page: &mut Page) {
     page.end_group();
 
     // OSD: a pílula mostra o evento por um instante e volta ao relógio
+    page.group("Indicadores na tela (OSD)");
     controls::switch(page, "osd_volume", "Volume e saída de áudio", "Barra de volume com o dispositivo; avisa quando a saída padrão muda");
     controls::switch(page, "osd_mic", "Microfone", "Mudo ou ativo");
     controls::switch(page, "osd_keys", "Caps, Num e Scroll Lock", "Lê os LEDs do teclado");
@@ -524,6 +547,7 @@ fn behavior(page: &mut Page) {
         None => String::from("Pede a senha numa janela do shell para ações de administrador (pkexec, gerenciadores); desligue outros agentes antes"),
     };
 
+    page.group("Idioma");
     controls::choice(
         page,
         "language",
@@ -534,6 +558,7 @@ fn behavior(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Bloqueio e privacidade");
     controls::choice(
         page,
         "lock_idle_minutes",
@@ -546,12 +571,14 @@ fn behavior(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Interação");
     controls::switch(page, "polkit_agent", "Agente polkit", &detail);
     controls::switch(page, "click_outside_dismiss", "Clicar fora fecha", "Um clique fora do painel ou do menu o fecha");
     controls::switch(page, "hover_wallpaper", "Abrir papéis de parede ao passar o mouse", "Parar o ponteiro no ícone de imagem abre o seletor");
 
     page.end_group();
 
+    page.group("Movimento");
     controls::slider(
         page,
         "animation_speed",
@@ -567,12 +594,14 @@ fn behavior(page: &mut Page) {
 }
 
 fn weather(page: &mut Page) {
+    page.group("Localização");
     controls::field(page, "weather_place", "Nome do lugar", "A cidade buscada, e o nome mostrado nos cartões", "Recife");
     controls::field(page, "weather_latitude", "Latitude", "Norte é positivo, como -8.05 para Recife", "-8.05");
     controls::field(page, "weather_longitude", "Longitude", "Leste é positivo, como -34.88 para Recife", "-34.88");
 
     page.end_group();
 
+    page.group("Atualização");
     controls::choice(
         page,
         "weather_unit",
@@ -598,6 +627,7 @@ fn integrations(page: &mut Page) {
     // "arquivo em ~/.local/state/hououin; dica"
     let files = |file: &str, hint: &str| format!("{file} {}; {}", crate::lang::tr("em ~/.local/state/hououin"), crate::lang::tr(hint));
 
+    page.group("Sistema e navegador");
     controls::switch(page, "integration_gtk", "GTK 3 e 4", "Tema Hououin no dconf (e esquema claro/escuro para os portais); libadwaita pelo ~/.config/gtk-4.0/gtk.css");
     controls::switch(page, "integration_qt", "Qt e KDE", "Esquema Hououin em ~/.local/share/color-schemes e no kdeglobals; Qt precisa de QT_QPA_PLATFORMTHEME=kde");
     controls::switch(page, "integration_qtct", "Qt (qt5ct e qt6ct)", "Paleta hououin em ~/.config/qt5ct e qt6ct/colors; escolha-a na aba Paleta do qt5ct/qt6ct");
@@ -611,6 +641,7 @@ fn integrations(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Terminais e programas");
     controls::switch(page, "integration_kitty", "Kitty", &files("hououin-kitty.conf", "use include no kitty.conf"));
     controls::switch(page, "integration_foot", "Foot", &files("hououin-foot.ini", "use include no foot.ini"));
     controls::switch(page, "integration_tmux", "Tmux", &files("hououin-tmux.conf", "use source-file no tmux.conf"));
@@ -623,6 +654,7 @@ fn integrations(page: &mut Page) {
 }
 
 fn widgets(page: &mut Page) {
+    page.group("Posição e aparência");
     controls::choice(
         page,
         "floating_visibility",
@@ -662,6 +694,7 @@ fn widgets(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Widgets exibidos");
     controls::switch(page, "widget_clock", "Relógio", "Hora grande");
     controls::switch(page, "widget_weather", "Clima", "Resumo do tempo agora");
     controls::switch(page, "widget_cpu", "Processador", "Uso da CPU");
@@ -674,6 +707,7 @@ fn widgets(page: &mut Page) {
 fn about(page: &mut Page) {
     let path = settings::path().map_or_else(String::new, |path| wallpaper::short(&path));
 
+    page.group("Sobre o hououin");
     controls::info(page, "hououin", "Shell em Rust com o amane, tudo pela pílula", env!("CARGO_PKG_VERSION"));
     controls::info(page, "Arquivo de ajustes", "Onde as opções ficam guardadas", &path);
 
@@ -696,6 +730,8 @@ fn theme_editor(page: &mut Page) {
     let message = editing.message.clone();
 
     drop(editing);
+
+    page.group("Editor de tema");
 
     if let Some(index) = target {
         let channel = |name: &'static str, value: u8, set: fn(&mut (u8, u8, u8), u8)| {
@@ -830,7 +866,7 @@ fn plain_text_on(rgb: (u8, u8, u8)) -> amane::Color {
 // os temas salvos, cada um com as cores e um botão de excluir
 fn saved_themes(page: &mut Page, saved: &[themes::Theme]) {
     if !saved.is_empty() {
-        page.end_group();
+        page.group("Temas salvos");
     }
 
     for saved_theme in saved {

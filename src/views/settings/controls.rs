@@ -1,7 +1,7 @@
 // as peças da tela de ajustes: grupos em cartões, linhas, interruptor, controle deslizante,
 // escolha, campo de texto e botão
 use amane::{
-    Center, Column, End, Padding, Parent, Pointer, Point, Rectangle, Row, ScrollArea, Start, TextInput, Widget,
+    Weight, Center, Column, End, Padding, Parent, Pointer, Point, Rectangle, Row, ScrollArea, Start, TextInput, Widget,
     children,
 };
 
@@ -15,6 +15,14 @@ use crate::theme;
 use crate::views::label;
 
 const GROUP_GAP: f32 = 10.0;
+const HEADER: f32 = 34.0;
+
+// quais grupos estão recolhidos fica no estado do shell (mudar lá redesenha a página);
+// entrar noutra página abre todos de novo
+fn toggle_group(key: &str) {
+    crate::state::toggle_group(key);
+}
+
 pub const ROW: f32 = 54.0;
 const CONTROL: f32 = 28.0;
 
@@ -24,6 +32,10 @@ pub struct Page {
     cards: Vec<Box<dyn Widget>>,
     rows: Vec<Box<dyn Widget>>,
     group_height: f32,
+    // a página (para lembrar quais grupos estão recolhidos) e o título do grupo aberto
+    scope: String,
+    title: Option<String>,
+    collapsed: Vec<String>,
     height: f32,
     // o título e a explicação de cada linha, para a busca
     seen: RefCell<Vec<(String, String)>>,
@@ -36,9 +48,26 @@ impl Page {
             cards: Vec::new(),
             rows: Vec::new(),
             group_height: 0.0,
+            scope: String::new(),
+            title: None,
+            collapsed: Vec::new(),
             height: 0.0,
             seen: RefCell::new(Vec::new()),
         }
+    }
+
+    pub fn scope(&mut self, scope: &str) {
+        self.scope = scope.to_string();
+    }
+
+    pub fn collapsed(&mut self, collapsed: &[String]) {
+        self.collapsed = collapsed.to_vec();
+    }
+
+    // abre um grupo com nome: o cartão ganha um cabeçalho que recolhe e abre o conteúdo
+    pub fn group(&mut self, title: &str) {
+        self.end_group();
+        self.title = Some(title.to_string());
     }
 
     pub fn entries(&self) -> Vec<(String, String)> {
@@ -58,21 +87,39 @@ impl Page {
 
     // fecha o grupo aberto num cartão
     pub fn end_group(&mut self) {
+        let title = self.title.take();
+
         if self.rows.is_empty() {
             return;
         }
 
-        let rows = std::mem::take(&mut self.rows);
+        let mut rows = std::mem::take(&mut self.rows);
+        let mut height = self.group_height;
+
+        if let Some(title) = title {
+            let key = format!("{}/{title}", self.scope);
+            let collapsed = self.collapsed.contains(&key);
+
+            if collapsed {
+                rows.clear();
+                height = HEADER;
+            } else {
+                rows.insert(0, Box::new(separator(self.width)));
+                height += HEADER + 1.0;
+            }
+
+            rows.insert(0, Box::new(header(self.width, &title, collapsed, key)));
+        }
 
         let card = Rectangle::new()
             .width(self.width)
-            .height(self.group_height)
+            .height(height)
             .radius(theme::card_radius())
             .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
             .clip()
-            .child(Column::new(rows).width(self.width).height(self.group_height));
+            .child(Column::new(rows).width(self.width).height(height));
 
-        self.add_card(self.group_height, card);
+        self.add_card(height, card);
         self.group_height = 0.0;
     }
 
@@ -102,6 +149,29 @@ impl Page {
 
         ScrollArea::new(id, column).width(self.width).height(visible)
     }
+}
+
+// o nome do grupo e uma seta: tocar recolhe ou abre
+fn header(width: f32, title: &str, collapsed: bool, key: String) -> Rectangle {
+    let arrow = crate::glyph::fa(if collapsed { crate::fa::CHEVRON_DOWN } else { crate::fa::CHEVRON_UP }, 12.0, 7.0, theme::muted());
+
+    Rectangle::new()
+        .width(width)
+        .height(HEADER)
+        .padding(Padding {
+            top: 0.0,
+            right: 16.0,
+            bottom: 0.0,
+            left: 16.0,
+        })
+        .align_child(Start, Center)
+        .cursor(Pointer)
+        .press(move |_| toggle_group(&key))
+        .child(
+            Row::new(children![label(title, 13.0).weight(Weight::Bold), Rectangle::new().width(Parent).height(1.0), arrow])
+                .gap(12.0)
+                .align(Center),
+        )
 }
 
 fn separator(width: f32) -> Rectangle {

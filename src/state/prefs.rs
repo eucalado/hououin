@@ -72,6 +72,7 @@ pub fn open_settings(page: SettingsPage) {
         shell.wallpaper_menu = false;
         shell.settings = true;
         shell.page = page;
+        shell.collapsed.clear();
         shell.confirm_reset = false;
         shell.browse = None;
         shell.sync();
@@ -81,9 +82,23 @@ pub fn open_settings(page: SettingsPage) {
     views::fill_settings();
 }
 
+// recolhe ou abre um grupo da página de ajustes
+pub fn toggle_group(key: &str) {
+    let mut shell = Shell::write();
+
+    match shell.collapsed.iter().position(|one| one == key) {
+        Some(at) => {
+            shell.collapsed.remove(at);
+        }
+        None => shell.collapsed.push(key.to_string()),
+    }
+}
+
 pub fn settings_page(page: SettingsPage) {
     {
         let mut shell = Shell::write();
+
+        shell.collapsed.clear();
 
         shell.page = page;
         shell.confirm_reset = false;

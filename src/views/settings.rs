@@ -354,6 +354,8 @@ fn content(shell: &Shell, changed: bool) -> Rectangle {
 
     let mut page = Page::new(CONTENT);
 
+    page.collapsed(&shell.collapsed);
+
     pages::build(shell.page, &mut page);
 
     let scroll = page.finish(id, VISIBLE);

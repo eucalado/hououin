@@ -159,6 +159,8 @@ pub struct Shell {
     pub page: SettingsPage,
     // a confirmação de "redefinir ajustes" está na tela
     pub confirm_reset: bool,
+    // os grupos recolhidos da página de ajustes (página/título)
+    pub collapsed: Vec<String>,
     // a busca nos ajustes: `None` fora dela, `Some(texto)` enquanto se digita; e o resultado escolhido
     pub find: Option<String>,
     pub find_selected: usize,
@@ -242,6 +244,7 @@ impl Service for Shell {
             settings: false,
             page: SettingsPage::User,
             confirm_reset: false,
+            collapsed: Vec::new(),
             find: None,
             find_selected: 0,
             toast: None,
