@@ -5,6 +5,7 @@ use amane::{
     Service, Stack, Start, Vertical, Zone, children,
 };
 
+use crate::context::{Context, Kind as ContextKind};
 use crate::liquid;
 use crate::settings::{MAX_SCALE, Settings};
 use crate::state::{self, Mode, Shell, Tab};
@@ -331,6 +332,35 @@ pub fn tray_menu() -> LayerWindow {
     ))
 }
 
+// o menu de contexto da área de trabalho e a busca rápida: uma janela por monitor, só com o monitor
+// do clique desenhando; fechada, não recebe o mouse
+pub fn context(monitor: &amane::Monitor) -> LayerWindow {
+    crate::hover::begin();
+
+    let context = Context::read();
+    let open = views::context_shown(&context, monitor);
+    // sumindo, ele ainda aparece mas não segura mais o mouse nem o teclado
+    let active = open && context.active();
+    let searching = active && context.kind == ContextKind::Search;
+
+    let window = LayerWindow::new()
+        .width(Full)
+        .height(Full)
+        .layer(Layer::Overlay)
+        .space(Zone::Ignore)
+        .namespace("hououin-context")
+        .keyboard(if searching { Keyboard::Exclusive } else { Keyboard::None })
+        .on_key(crate::context::key);
+
+    if !open {
+        return window.click_through().child(Rectangle::new().width(Parent).height(Parent));
+    }
+
+    let window = if active { window } else { window.click_through() };
+
+    window.child(if context.kind == ContextKind::Search { views::context_search(monitor, &context) } else { views::context_menu(monitor, &context) })
+}
+
 // o papel de parede: uma janela atrás de tudo (transparente enquanto não há um escolhido)
 pub fn background(monitor: &amane::Monitor) -> LayerWindow {
     let wallpaper = Wallpaper::read();
@@ -340,14 +370,13 @@ pub fn background(monitor: &amane::Monitor) -> LayerWindow {
         .height(Full)
         .layer(Layer::Background)
         .space(Zone::Ignore)
-        .namespace("hououin-wallpaper")
-        .click_through();
+        .namespace("hououin-wallpaper");
 
     let Some(current) = wallpaper.current.clone() else {
         // sem wallpaper escolhido, a janela fica transparente e deixa o fundo de antes aparecer
         let empty = Rectangle::new().width(Parent).height(Parent).fill(Color::TRANSPARENT);
 
-        return with_widgets(window, vec![Box::new(empty)], views::floating());
+        return with_widgets(window, vec![Box::new(empty)], views::floating(), monitor);
     };
 
     let image = |path: std::path::PathBuf| {
@@ -370,16 +399,16 @@ pub fn background(monitor: &amane::Monitor) -> LayerWindow {
             if style == "circle" {
                 let circle = circle_reveal(&current, monitor, progress);
 
-                return with_widgets(window, vec![Box::new(image(previous.clone())), Box::new(circle)], floating);
+                return with_widgets(window, vec![Box::new(image(previous.clone())), Box::new(circle)], floating, monitor);
             }
 
             let fresh = image(current).opacity(progress);
 
             let fresh = if style == "zoom" { fresh.scale(1.08 - 0.08 * progress) } else { fresh };
 
-            with_widgets(window, vec![Box::new(image(previous.clone())), Box::new(fresh)], floating)
+            with_widgets(window, vec![Box::new(image(previous.clone())), Box::new(fresh)], floating, monitor)
         }
-        _ => with_widgets(window, vec![Box::new(image(current))], floating),
+        _ => with_widgets(window, vec![Box::new(image(current))], floating, monitor),
     }
 }
 
@@ -410,12 +439,26 @@ fn circle_reveal(path: &std::path::Path, monitor: &amane::Monitor, progress: f32
 }
 
 // o papel de parede e, por cima, os widgets flutuantes (quando ligados)
-fn with_widgets(window: LayerWindow, mut layers: Vec<Box<dyn amane::Widget>>, floating: Option<Rectangle>) -> LayerWindow {
+fn with_widgets(window: LayerWindow, mut layers: Vec<Box<dyn amane::Widget>>, floating: Option<Rectangle>, monitor: &amane::Monitor) -> LayerWindow {
     if let Some(floating) = floating {
         layers.push(Box::new(floating));
     }
 
-    window.child(Stack::new(layers).width(Parent).height(Parent))
+    let name = monitor.name.clone();
+
+    // o botão direito na área de trabalho abre o menu de contexto; o resto do clique não faz nada
+    window.child(
+        Rectangle::new()
+            .width(Parent)
+            .height(Parent)
+            .on_move(crate::context::moved)
+            .on_click(move |button| {
+                if button == amane::Button::Right {
+                    crate::context::open_menu(&name);
+                }
+            })
+            .child(Stack::new(layers).width(Parent).height(Parent)),
+    )
 }
 
 #[cfg(test)]

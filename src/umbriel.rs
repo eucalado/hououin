@@ -136,6 +136,11 @@ fn announce(list: &[Workspace]) -> Option<u32> {
 fn publish(list: Vec<Workspace>) {
     let event = announce(&list);
 
+    // trocar de workspace fecha o menu de contexto da área de trabalho
+    if event.is_some() {
+        crate::context::close();
+    }
+
     let (list, before, after) = fit(list);
 
     // sem mudança, sem redesenho (só esta thread escreve aqui)

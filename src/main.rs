@@ -7,6 +7,7 @@ mod cache;
 mod cava;
 mod clipboard;
 mod clock;
+mod context;
 mod deps;
 mod lockkeys;
 mod dates;
@@ -99,6 +100,8 @@ fn main() {
         .window_per_monitor(pill::background)
         // o menu dos ícones da bandeja, acima da pill
         .window(pill::tray_menu)
+        // o menu de contexto da área de trabalho e a busca rápida
+        .window_per_monitor(pill::context)
         .ipc("overview", state::ipc_panel)
         .ipc("panel", state::ipc_panel)
         .ipc("control", state::ipc_control)

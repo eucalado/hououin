@@ -364,6 +364,10 @@ Every time the picker opens, the folder is read again, so images you added or re
 
 The pill draws the wallpaper in a background window; turn off Noctalia's wallpaper so there aren't two.
 
+### Desktop context menu
+
+A right click on the desktop (the wallpaper) opens a small menu at the pointer, with the top half of the wallpaper as its header: **launch app** (a search bar in the middle of the screen with the results below it, the same search as the launcher; ↑ ↓ choose, Enter opens, Esc closes), **wallpaper**, **create theme** (Settings > Colors), **control center**, **widgets** (Settings > Floating widgets) and **settings**. It follows the theme. It stays open until you click outside it with the left button or change workspace; a right click somewhere else on the desktop closes it and opens another one there. Because the wallpaper window now receives clicks, a click on the bare desktop reaches the shell instead of the compositor.
+
 ## Fullscreen
 
 The pill (rest, peek, alerts and toasts) sits on the `Top` layer: a fullscreen window covers it. The menus someone called up (panel, session, wallpaper picker and tray menu) sit on the `Overlay` layer and show above everything. There are two fixed windows (`hououin` and `hououin-menus`); only the current one draws.

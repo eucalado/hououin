@@ -18,6 +18,8 @@ icons! {
     CALENDAR_DAYS = "solid/calendar-days";
     SLIDERS = "solid/sliders";
     GEAR = "solid/gear";
+    ROCKET = "solid/rocket";
+    SHAPES = "solid/shapes";
     CHEVRON_RIGHT = "solid/chevron-right";
     CHEVRON_LEFT = "solid/chevron-left";
     CHEVRON_DOWN = "solid/chevron-down";
