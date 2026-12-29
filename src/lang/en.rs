@@ -316,6 +316,10 @@ pub const EN: &[(&str, &str)] = &[
     ("Qt e KDE", "Qt and KDE"),
     ("Esquema Hououin em ~/.local/share/color-schemes e no kdeglobals; Qt precisa de QT_QPA_PLATFORMTHEME=kde", "Hououin scheme in ~/.local/share/color-schemes and kdeglobals; Qt needs QT_QPA_PLATFORMTHEME=kde"),
     ("Qt (qt5ct e qt6ct)", "Qt (qt5ct and qt6ct)"),
+    (
+        "Paleta em ~/.config/luciole/colors.toml (o arquivo anterior fica guardado); desative o modelo do Luciole no Noctalia",
+        "Palette in ~/.config/luciole/colors.toml (the previous file is kept); turn off Noctalia's Luciole template",
+    ),
     ("Paleta hououin em ~/.config/qt5ct e qt6ct/colors; escolha-a na aba Paleta do qt5ct/qt6ct", "hououin palette in ~/.config/qt5ct and qt6ct/colors; pick it in the Palette tab of qt5ct/qt6ct"),
     ("Escreve ~/.cache/wal/colors.json e roda `pywalfox update`; precisa da extensão Pywalfox", "Writes ~/.cache/wal/colors.json and runs `pywalfox update`; needs the Pywalfox extension"),
     ("use include no kitty.conf", "use include in kitty.conf"),

@@ -135,6 +135,7 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("integration_qt", "false"),
     ("integration_qtct", "false"),
     ("integration_firefox", "false"),
+    ("integration_luciole", "false"),
     ("integration_kitty", "false"),
     ("integration_foot", "false"),
     ("integration_tmux", "false"),

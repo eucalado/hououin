@@ -22,6 +22,7 @@ const YELLOW_ON_LIGHT: Color = Color::rgb(145, 95, 0);
 
 mod firefox;
 mod gtk;
+mod luciole;
 mod qt;
 mod qtct;
 
@@ -34,12 +35,18 @@ pub fn export() {
     export_system();
 }
 
-// GTK, Qt/KDE e Firefox: só os que estão ligados, e só mexem em algo quando as cores mudaram
+// GTK, Qt/KDE, Luciole e Firefox: só os que estão ligados, e só mexem em algo quando as cores mudaram
 fn export_system() {
-    let (gtk, qt, qtct, firefox) = {
+    let (gtk, qt, qtct, firefox, luciole) = {
         let settings = Settings::read();
 
-        (settings.flag("integration_gtk"), settings.flag("integration_qt"), settings.flag("integration_qtct"), settings.flag("integration_firefox"))
+        (
+            settings.flag("integration_gtk"),
+            settings.flag("integration_qt"),
+            settings.flag("integration_qtct"),
+            settings.flag("integration_firefox"),
+            settings.flag("integration_luciole"),
+        )
     };
 
     if home().is_none() {
@@ -57,7 +64,11 @@ fn export_system() {
         qt::restore();
     }
 
-    if !(gtk || qt || qtct || firefox) {
+    if !luciole {
+        luciole::restore();
+    }
+
+    if !(gtk || qt || qtct || firefox || luciole) {
         return;
     }
 
@@ -73,6 +84,10 @@ fn export_system() {
 
     if qtct {
         qtct::export(&colors);
+    }
+
+    if luciole {
+        luciole::export(&colors);
     }
 
     if firefox {

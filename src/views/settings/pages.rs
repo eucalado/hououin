@@ -601,6 +601,12 @@ fn integrations(page: &mut Page) {
     controls::switch(page, "integration_gtk", "GTK 3 e 4", "Tema Hououin no dconf (e esquema claro/escuro para os portais); libadwaita pelo ~/.config/gtk-4.0/gtk.css");
     controls::switch(page, "integration_qt", "Qt e KDE", "Esquema Hououin em ~/.local/share/color-schemes e no kdeglobals; Qt precisa de QT_QPA_PLATFORMTHEME=kde");
     controls::switch(page, "integration_qtct", "Qt (qt5ct e qt6ct)", "Paleta hououin em ~/.config/qt5ct e qt6ct/colors; escolha-a na aba Paleta do qt5ct/qt6ct");
+    controls::switch(
+        page,
+        "integration_luciole",
+        "Luciole",
+        "Paleta em ~/.config/luciole/colors.toml (o arquivo anterior fica guardado); desative o modelo do Luciole no Noctalia",
+    );
     controls::switch(page, "integration_firefox", "Firefox (Pywalfox)", "Escreve ~/.cache/wal/colors.json e roda `pywalfox update`; precisa da extensão Pywalfox");
 
     page.end_group();

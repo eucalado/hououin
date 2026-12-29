@@ -309,7 +309,7 @@ The menu animations (growing from the pill, switching tabs, the wallpaper carous
 
 ### Integrations
 
-Each one is optional. The terminal and editor ones only write files of their own: whoever uses them includes the generated file, which is redone when the colors change. GTK, Qt/KDE and Firefox touch the system (see the section below the table).
+Each one is optional. The terminal and editor ones only write files of their own: whoever uses them includes the generated file, which is redone when the colors change. GTK, Qt/KDE, Luciole and Firefox touch the system (see the section below the table).
 
 Programs always get the colors the pill shows: the fixed theme you chose (Default, Catppuccin, Gruvbox, Nord, Rosé Pine), a theme created in the settings, or, in Dynamic, the wallpaper's colors.
 
@@ -323,13 +323,14 @@ Programs always get the colors the pill shows: the fixed theme you chose (Defaul
 | Neovim | `~/.local/state/hououin/hououin-palette.lua` | `dofile(vim.fn.expand("~/.local/state/hououin/hououin-palette.lua"))` returns the palette |
 | CSS | `~/.local/state/hououin/hououin.css` | `@import` in Vesktop or Spotify; `--hououin-*` variables |
 
-#### GTK, Qt/KDE and Firefox
+#### GTK, Qt/KDE, Luciole and Firefox
 
 | Program | What changes | Requirements |
 |---|---|---|
 | GTK 3 and 4 | `HououinA`/`HououinB` themes in `~/.local/share/themes` (they alternate so open programs re-read), `gtk-theme` and `color-scheme` in dconf, a link at `~/.config/gtk-4.0/gtk.css` for libadwaita programs | `dconf` |
 | Qt and KDE | `~/.local/share/color-schemes/Hououin.colors` and the color groups of `~/.config/kdeglobals`; open programs are notified over D-Bus | Qt with `QT_QPA_PLATFORMTHEME=kde` (or KDE programs) |
 | qt5ct and qt6ct | `~/.config/qt5ct/colors/hououin.conf` and `~/.config/qt6ct/colors/hououin.conf`; you pick "hououin" in the Palette tab ("Custom palette") | qt5ct/qt6ct with `QT_QPA_PLATFORMTHEME=qt5ct`/`qt6ct` |
+| Luciole | `~/.config/luciole/colors.toml` (28 roles in `[colors]` and in `[dark]` or `[light]`, by the theme's background); Luciole re-reads it on its own | Luciole. Noctalia has a template that writes the same file: turn it off in Noctalia (Settings → Templates), or the two overwrite each other |
 | Firefox | `~/.cache/wal/colors.json` and `pywalfox update` | the Pywalfox extension and program |
 
 The `color-scheme` (light or dark, from the theme's background) is what the portals pass on to programs; that is why a running `xdg-desktop-portal-gtk`/`-gnome` is restarted when the theme changes.
@@ -338,6 +339,7 @@ The `color-scheme` (light or dark, from the theme's background) is what the port
 
 - **GTK:** the first time, the shell saves the `gtk-theme` and `color-scheme` that were in effect (`~/.local/state/hououin/gtk-before`). When turned off, both go back (or fall to the system default, if there was no value), the link at `~/.config/gtk-4.0/gtk.css` goes away, your original `gtk.css` (`gtk.css.antes-do-hououin`) comes back and the `HououinA`/`HououinB` themes are deleted. If you have picked another GTK theme in the meantime, it is kept.
 - **Qt/KDE:** `kdeglobals.antes-do-hououin` (the copy made on the first export) goes back in place of `kdeglobals`, and the `Hououin.colors` scheme is deleted. Changes you made to `kdeglobals` after turning the integration on are lost on that return. If there was no `kdeglobals` before, there is nothing to restore and the generated file stays.
+- **Luciole:** the first time, a `colors.toml` that was already there (yours, or Noctalia's) is saved as `colors.toml.antes-do-hououin`; when turned off it comes back. If there was none, the generated one is deleted and Luciole goes back to its built-in palette.
 - **qt5ct/qt6ct and Firefox:** the generated files (`hououin.conf`, `~/.cache/wal/colors.json`) stay on disk, with no effect: whoever uses them picks the palette or theme there.
 
 The floating widgets live in the wallpaper window, behind everything, and don't receive the mouse. The CPU and memory ones redraw the background once a second.
