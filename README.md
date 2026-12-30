@@ -30,12 +30,12 @@ You need a toolchain with `cargo`, which has to stay on your `PATH`, because `am
 
 #### 2. Install amane
 
-hououin needs **beefsizzle's fork**: it uses `App::idle` and `Bus::signals_from`, which the official amane doesn't have. The commands below install the commit hououin was tested with (`0bacae9`). `install.sh` installs the system libraries with pacman, apt or dnf and then the `amane` command:
+hououin needs **beefsizzle's fork**: it uses `App::idle` and `Bus::signals_from`, which the official amane doesn't have. The commands below install the commit hououin was tested with (`a8f099b`). `install.sh` installs the system libraries with pacman, apt or dnf and then the `amane` command:
 
 ```sh
 git clone https://github.com/beefsizzle/amane.git
 cd amane
-git checkout 0bacae9
+git checkout a8f099b
 ./install.sh
 ```
 

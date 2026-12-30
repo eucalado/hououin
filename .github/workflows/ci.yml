@@ -28,7 +28,7 @@ jobs:
 
       # o fork do beefsizzle, no commit com que o hououin foi testado
       - name: Instalar o amane
-        run: cargo install --git https://github.com/beefsizzle/amane --rev 0bacae9e5195e03d9d43e939157aef6e4b9aadcc amane-cli --locked
+        run: cargo install --git https://github.com/beefsizzle/amane --rev a8f099bb920f9fbc99d673ab809ba31ff2de4a29 amane-cli --locked
 
       - name: Compilar
         run: amane target . && amane compile
