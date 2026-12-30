@@ -4,6 +4,7 @@ use amane::{Center, Color, Column, Image, Padding, Parent, Pointer, Rectangle, R
 use crate::context::{self, Context};
 use crate::glyph;
 use crate::hover::Press;
+use crate::liquid;
 use crate::theme;
 use crate::views::label;
 use crate::wallpaper::Wallpaper;
@@ -119,22 +120,24 @@ pub fn menu(monitor: &amane::Monitor, context: &Context) -> Rectangle {
         Box::new(item(crate::fa::GEAR, "ajustes", context::open_settings_home, 5, opened)),
     ]);
 
-    let card = Rectangle::new()
+    let content = Rectangle::new()
         .width(WIDTH)
         .height(height())
         .radius(theme::card_radius())
-        .fill(theme::background())
-        .border(theme::outline_width(), theme::outline())
+        .clip()
+        .padding(Padding { top: PAD, right: PAD, bottom: PAD, left: PAD })
+        .child(Column::new(vec![Box::new(head()) as Box<dyn Widget>, Box::new(Rectangle::new().width(1.0).height(PAD)), Box::new(rows)]));
+
+    // o fundo, a borda e a sombra são os mesmos da pílula e dos menus (o cartão cresce a folga da sombra)
+    let card = liquid::card(WIDTH, height(), theme::card_radius(), content)
         .opacity((opened * 1.6).min(1.0))
         .scale(grow)
         .translate(WIDTH * (1.0 - grow) * (anchor_x - 0.5), height() * (1.0 - grow) * (anchor_y - 0.5))
         // clicar na parte sem botão (cabeça, margens) não fecha o menu
-        .on_click(|_| {})
-        .padding(Padding { top: PAD, right: PAD, bottom: PAD, left: PAD })
-        .child(Column::new(vec![Box::new(head()) as Box<dyn Widget>, Box::new(Rectangle::new().width(1.0).height(PAD)), Box::new(rows)]));
+        .on_click(|_| {});
 
     catcher(&context.monitor)
-        .padding(Padding { top: y, right: 0.0, bottom: 0.0, left: x })
+        .padding(Padding { top: y - liquid::MARGIN, right: 0.0, bottom: 0.0, left: x - liquid::MARGIN })
         .align_child(Start, Start)
         .child(card)
 }
@@ -224,23 +227,24 @@ pub fn search(monitor: &amane::Monitor, context: &Context) -> Rectangle {
     let opened = context.opened();
     let height = 2.0 * PAD + FIELD + (count.saturating_sub(1)) as f32 * RESULT + count.saturating_sub(1) as f32 * 2.0;
 
-    let card = Rectangle::new()
+    let content = Rectangle::new()
         .width(BOX)
         .height(height)
         .radius(theme::card_radius())
-        .fill(theme::background())
-        .border(theme::outline_width(), theme::outline())
+        .clip()
+        .padding(Padding { top: PAD, right: PAD, bottom: PAD, left: PAD })
+        .child(Column::new(rows).gap(2.0));
+
+    let card = liquid::card(BOX, height, theme::card_radius(), content)
         // a barra cresce do centro e sobe um pouco, enquanto aparece
         .opacity((opened * 1.6).min(1.0))
         .scale(0.94 + 0.06 * opened)
         .translate(0.0, 14.0 * (1.0 - opened))
-        .on_click(|_| {})
-        .padding(Padding { top: PAD, right: PAD, bottom: PAD, left: PAD })
-        .child(Column::new(rows).gap(2.0));
+        .on_click(|_| {});
 
     // a barra fica na altura do meio da tela e a lista cresce para baixo
     catcher(&context.monitor)
-        .padding(Padding { top: (monitor.height as f32 / 2.0 - (PAD + FIELD / 2.0)).max(0.0), right: 0.0, bottom: 0.0, left: 0.0 })
+        .padding(Padding { top: (monitor.height as f32 / 2.0 - (PAD + FIELD / 2.0) - liquid::MARGIN).max(0.0), right: 0.0, bottom: 0.0, left: 0.0 })
         .align_child(Center, Start)
         .child(card)
 }

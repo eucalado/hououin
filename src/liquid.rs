@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use amane::{Color, Parent, Rectangle};
+use amane::{Color, Padding, Parent, Rectangle, Stack, Widget};
 
 const SOURCE: &str = include_str!("liquid.wgsl");
 
@@ -79,4 +79,30 @@ pub fn surface(color: Color, border: Color, blobs: &[Blob], connection: f32) -> 
         .height(Parent)
         .shader(path())
         .shader_values(values)
+}
+
+// a folga em volta de um cartão para a sombra caber (o desfoque, o deslocamento e um pouco de ar)
+pub const MARGIN: f32 = 28.0;
+
+// um cartão solto (menu de contexto, guia de boas-vindas) com a mesma forma, fio de borda e sombra
+// da pílula e dos menus: o shader desenha o fundo numa área maior que o cartão, e o conteúdo fica por cima.
+// Cresce `MARGIN` para cada lado: quem posiciona desconta isso
+pub fn card(width: f32, height: f32, radius: f32, content: Rectangle) -> Rectangle {
+    let surface = surface(
+        crate::theme::background(),
+        crate::theme::border(),
+        &[Blob { x: MARGIN, y: MARGIN, width, height, radius }],
+        0.0,
+    );
+
+    let inner = Rectangle::new()
+        .width(Parent)
+        .height(Parent)
+        .padding(Padding { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN })
+        .child(content);
+
+    Rectangle::new()
+        .width(width + 2.0 * MARGIN)
+        .height(height + 2.0 * MARGIN)
+        .child(Stack::new(vec![Box::new(surface) as Box<dyn Widget>, Box::new(inner)]).width(Parent).height(Parent))
 }

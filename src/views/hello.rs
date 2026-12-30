@@ -5,6 +5,7 @@ use crate::fa;
 use crate::glyph;
 use crate::hello::{self, Check, Hello, Level, Step};
 use crate::lang::english;
+use crate::liquid;
 use crate::settings::Settings;
 use crate::theme;
 use crate::views::label;
@@ -286,16 +287,11 @@ pub fn card(hello: &Hello) -> Rectangle {
         Rectangle::new().width(INNER).height(18.0).align_child(Start, Center).child(label(subtitle, 11.0).color(theme::muted())),
     ]);
 
-    let card = Rectangle::new()
+    let content = Rectangle::new()
         .width(WIDTH)
         .height(HEIGHT)
         .radius(theme::panel_radius())
-        .fill(theme::background())
-        .border(theme::outline_width(), theme::outline())
-        .opacity((opened * 1.6).min(1.0))
-        .scale(0.94 + 0.06 * opened)
-        .translate(0.0, 14.0 * (1.0 - opened))
-        .on_click(|_| {})
+        .clip()
         .padding(Padding { top: PAD, right: PAD, bottom: PAD, left: PAD })
         .child(Column::new(vec![
             Box::new(head) as Box<dyn Widget>,
@@ -303,6 +299,13 @@ pub fn card(hello: &Hello) -> Rectangle {
             Box::new(Rectangle::new().width(INNER).height(BODY).clip().child(body)),
             Box::new(footer(step)),
         ]));
+
+    // o fundo, a borda e a sombra são os mesmos da pílula e dos menus
+    let card = liquid::card(WIDTH, HEIGHT, theme::panel_radius(), content)
+        .opacity((opened * 1.6).min(1.0))
+        .scale(0.94 + 0.06 * opened)
+        .translate(0.0, 14.0 * (1.0 - opened))
+        .on_click(|_| {});
 
     // o fundo escurece enquanto o cartão aparece; clicar nele não fecha (é um guia, não um menu)
     Rectangle::new()
