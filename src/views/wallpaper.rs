@@ -82,7 +82,7 @@ pub fn view(shell: &Shell) -> Rectangle {
                 .radius(theme::card_radius())
                 .clip()
                 .border(2.0, if focus > 0.5 { theme::accent() } else { theme::border() })
-                .fill(amane::Image::cover(wallpaper::shown(file)).thumbnail(480, 300));
+                .fill(amane::Image::cover(wallpaper::shown(file)).thumbnail(wallpaper::thumb(CARD_W), wallpaper::thumb(CARD_H)));
 
             // a névoa sobre os que estão longe
             let veil = Rectangle::new()

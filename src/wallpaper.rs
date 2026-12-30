@@ -143,6 +143,15 @@ fn converted(path: &Path) -> PathBuf {
     folder().join(format!("{:016x}.png", hasher.finish()))
 }
 
+// o fator das miniaturas guardadas em memória: 1.0 pede a cópia no tamanho em que a imagem aparece (tela de
+// escala 1); 2.0 dobra, para telas de escala 2, ao custo de quatro vezes a memória. O amane não solta as cópias
+const THUMB: f32 = 1.0;
+
+// pixels de uma miniatura que aparece com `shown` unidades de tela
+pub fn thumb(shown: f32) -> u32 {
+    (shown * THUMB).round().max(1.0) as u32
+}
+
 // a largura e a altura de um PNG ou JPEG, lidas só do cabeçalho; a última consultada fica guardada,
 // porque a faixa do menu pergunta a cada quadro
 pub fn size(path: &Path) -> Option<(u32, u32)> {

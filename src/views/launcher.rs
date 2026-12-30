@@ -204,7 +204,7 @@ fn thumb(height: f32) -> Rectangle {
             let (width, tall) = crate::wallpaper::size(&file).map_or((16.0, 9.0), |(width, tall)| (width as f32, tall as f32));
             let full = (424.0 * tall / width).round().max(height);
 
-            let image = Rectangle::new().width(424.0).height(full).fill(Image::cover(file).thumbnail(848, (full * 2.0) as u32));
+            let image = Rectangle::new().width(424.0).height(full).fill(Image::cover(file).thumbnail(crate::wallpaper::thumb(424.0), crate::wallpaper::thumb(full)));
 
             Rectangle::new().width(424.0).height(height).clip().align_child(Start, Start).child(image)
         }

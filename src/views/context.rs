@@ -59,7 +59,7 @@ fn head() -> Rectangle {
             let (w, t) = crate::wallpaper::size(&file).map_or((16.0, 9.0), |(w, t)| (w as f32, t as f32));
             let full = (width * t / w).round().max(height);
 
-            let image = Rectangle::new().width(width).height(full).fill(Image::cover(file).thumbnail((width * 2.0) as u32, (full * 2.0) as u32));
+            let image = Rectangle::new().width(width).height(full).fill(Image::cover(file).thumbnail(crate::wallpaper::thumb(width), crate::wallpaper::thumb(full)));
 
             Rectangle::new().width(width).height(height).clip().align_child(Start, Start).child(image)
         }
