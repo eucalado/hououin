@@ -14,6 +14,7 @@ mod dates;
 mod source;
 mod integrations;
 mod greeter_export;
+mod hello;
 mod hover;
 mod icons;
 mod fa;
@@ -87,6 +88,7 @@ fn main() {
     lang::sync();
     // o retrato do tema para o greeter, quando a pasta de entrada existir
     drop(greeter_export::GreeterExport::read());
+    hello::start();
 
     lock::watch();
 
@@ -102,6 +104,8 @@ fn main() {
         .window(pill::tray_menu)
         // o menu de contexto da área de trabalho e a busca rápida
         .window_per_monitor(pill::context)
+        // o guia de boas-vindas da primeira execução
+        .window_per_monitor(pill::hello)
         .ipc("overview", state::ipc_panel)
         .ipc("panel", state::ipc_panel)
         .ipc("control", state::ipc_control)
@@ -112,6 +116,7 @@ fn main() {
         .ipc("alert", state::ipc_alert)
         .ipc("media", state::ipc_media)
         .ipc("calendar", state::ipc_calendar)
+        .ipc("hello", hello::ipc)
         .ipc("tray", tray::ipc)
         .ipc("volume", state::ipc_volume)
         .ipc("lock", lock::ipc)

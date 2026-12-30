@@ -26,6 +26,7 @@ icons! {
     CHEVRON_UP = "solid/chevron-up";
     XMARK = "solid/xmark";
     CHECK = "solid/check";
+    TRIANGLE_EXCLAMATION = "solid/triangle-exclamation";
     BELL = "solid/bell";
     CLIPBOARD = "solid/clipboard";
     IMAGE = "solid/image";

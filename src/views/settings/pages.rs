@@ -718,6 +718,8 @@ fn about(page: &mut Page) {
         }
     });
 
+    controls::action(page, "Guia de boas-vindas", "Confere o sistema e sugere atalhos de teclado", "Abrir", Style::Plain, crate::hello::open);
+
     controls::action(page, "Redefinir ajustes", "Volta todas as opções ao padrão de fábrica", "Redefinir", Style::Danger, state::ask_reset);
 
     page.end_group();

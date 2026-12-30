@@ -117,6 +117,8 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("lock_on_suspend", "false"),
     ("clipboard_clear_on_lock", "false"),
     ("language", "auto"),
+    // o guia de boas-vindas já foi visto (ou dispensado)
+    ("hello_done", "false"),
     // menu do Umbriel: vazio é "o que o config.toml disser"
     ("umbriel_gap", ""),
     ("umbriel_border", ""),

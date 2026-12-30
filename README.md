@@ -97,6 +97,7 @@ When one is missing, the place where it shows up says so instead of staying empt
 | `amane ipc call media` | opens or closes the music menu (with an argument, `play-pause`, `next` and `previous` are the media keys) |
 | `amane ipc call calendar` | opens or closes the calendar and weather menu |
 | `amane ipc call settings [page]` | opens or closes the settings |
+| `amane ipc call hello` | opens or closes the welcome guide |
 | arrows ← → | move from menu to menu (in the wallpaper picker, from wallpaper to wallpaper) |
 | `amane ipc call tray` | shows what the tray sees (registered, found, items) |
 | `amane ipc call alert "text"` | shows an alert for 3 s |
@@ -120,6 +121,14 @@ The power button opens the session menu (also through `amane ipc call session`).
 The icons, in order: Lock, Suspend, Log out, Restart and Power off.
 Log out, Restart and Power off turn red and ask for a second click.
 Lock uses the shell's own lock screen (below).
+
+## Welcome guide
+
+On the first run, a few seconds after the shell starts, a guide opens in the middle of the screen. It has four steps: a welcome (with the language), a system check, the keyboard shortcuts and a closing page. **Not now** closes it at any time, and either way it does not come back by itself (`hello_done` in the settings). Reopen it in Settings > About > **Welcome guide**, or with `amane ipc call hello`. Esc closes it; the arrows and Enter move between steps.
+
+The check looks at what the README used to leave for you to find out: whether the compositor is Umbriel, who owns the notification name on the session bus (with a ready `pkill` command to copy when it is mako or another server), whether the polkit agent is ours or another one is active, whether Noctalia is running, which helper programs are missing (`curl`, `grim`, `slurp`, `wl-copy`, `pactl`, `pkill`) and which system services are not on the bus (NetworkManager, BlueZ, UPower, PipeWire). It only reports; it never closes, installs or changes anything.
+
+The shortcuts step writes `~/.config/hououin/keybinds-umbriel.toml` (only when you click **Create file**) with suggested binds, and copies the `[include.optional]` line for you to paste. Your own `config.toml` is never edited.
 
 ## Umbriel menu
 

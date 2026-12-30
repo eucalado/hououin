@@ -2,6 +2,8 @@
 mod controls;
 mod pages;
 
+pub use controls::{button, Style};
+
 use amane::{
     Service, Center, Color, Column, End, Padding, Parent, Pointer, Rectangle, Row, Scroll, Stack, Start, Widget, children,
 };
@@ -14,7 +16,7 @@ use crate::state::{self, SettingsPage, Shell};
 use crate::theme;
 use crate::wallpaper;
 
-use controls::{Page, Style};
+use controls::Page;
 
 pub use controls::fill;
 

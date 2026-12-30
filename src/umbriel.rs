@@ -78,6 +78,11 @@ impl Service for Workspaces {
     }
 }
 
+// o compositor responde neste socket? (o guia de boas-vindas pergunta)
+pub fn reachable() -> bool {
+    connect().is_ok()
+}
+
 fn connect() -> std::io::Result<UnixStream> {
     let path = env::var("UMBRIEL_SOCKET").unwrap_or_else(|_| {
         let runtime = env::var("XDG_RUNTIME_DIR").unwrap_or_default();
