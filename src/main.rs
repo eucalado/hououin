@@ -15,6 +15,7 @@ mod source;
 mod integrations;
 mod greeter_export;
 mod hello;
+mod typography;
 mod hover;
 mod icons;
 mod fa;
@@ -89,6 +90,7 @@ fn main() {
     // o retrato do tema para o greeter, quando a pasta de entrada existir
     drop(greeter_export::GreeterExport::read());
     hello::start();
+    typography::start();
 
     lock::watch();
 

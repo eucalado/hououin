@@ -54,6 +54,7 @@ pub fn menus() -> LayerWindow {
 
 fn pill_window(layer: Layer, active: bool) -> LayerWindow {
     crate::hover::begin();
+    crate::typography::enter(crate::typography::Surface::Menus);
 
     let shell = Shell::read();
     let mode = shell.mode;
@@ -280,6 +281,7 @@ pub fn reserve() -> LayerWindow {
 
 // janela do menu de contexto da bandeja: só existe com o menu aberto
 pub fn tray_menu() -> LayerWindow {
+    crate::typography::enter(crate::typography::Surface::Menus);
     crate::hover::begin();
 
     let menu = TrayMenu::read();
@@ -335,6 +337,7 @@ pub fn tray_menu() -> LayerWindow {
 // o menu de contexto da área de trabalho e a busca rápida: uma janela por monitor, só com o monitor
 // do clique desenhando; fechada, não recebe o mouse
 pub fn context(monitor: &amane::Monitor) -> LayerWindow {
+    crate::typography::enter(crate::typography::Surface::Menus);
     crate::hover::begin();
 
     let context = Context::read();
@@ -363,6 +366,7 @@ pub fn context(monitor: &amane::Monitor) -> LayerWindow {
 
 // o guia de boas-vindas: uma janela por monitor, cobrindo a tela; fechada, não recebe o mouse
 pub fn hello(_monitor: &amane::Monitor) -> LayerWindow {
+    crate::typography::enter(crate::typography::Surface::Menus);
     let hello = crate::hello::Hello::read();
 
     let window = LayerWindow::new()
@@ -385,6 +389,7 @@ pub fn hello(_monitor: &amane::Monitor) -> LayerWindow {
 
 // o papel de parede: uma janela atrás de tudo (transparente enquanto não há um escolhido)
 pub fn background(monitor: &amane::Monitor) -> LayerWindow {
+    crate::typography::enter(crate::typography::Surface::Menus);
     let wallpaper = Wallpaper::read();
 
     let window = LayerWindow::new()

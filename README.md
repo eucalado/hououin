@@ -353,6 +353,10 @@ The `color-scheme` (light or dark, from the theme's background) is what the port
 
 The floating widgets live in the wallpaper window, behind everything, and don't receive the mouse. The CPU and memory ones redraw the background once a second.
 
+## Text
+
+Settings > Appearance > **Font**: the *Surface* list picks where the size and weight below apply (Settings, Menus or Overview, each one keeps its own values); *Text size* goes from 80% to 130%; *Text weight* goes from Thin to Bold, and the small text (10 points or less) uses one step lighter, never thin. *Shell font* lists the installed families (from `fc-list`) and applies to the whole shell. *Text brightness* pulls the text, in a dark theme, toward a lighter tone of the palette (white with a touch of the accent); 0 leaves the colors as they were. The default weight is now Medium. Texts with a fixed box can be cut short at the largest sizes.
+
 ## Notifications
 
 The pill is the notification server (`org.freedesktop.Notifications`). When one arrives, the pill expands, shows it for 1.5 s and goes back. After that a bell stays next to the time (collapsed) and at the end of the extended pill (blue while there is news); at rest the time stays in the center of the pill and the bell next to it. Clicking the bell opens the history: the × removes, "Clear" erases everything and the mouse wheel scrolls the list. The history lasts while the pill is running.

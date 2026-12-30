@@ -1,7 +1,7 @@
 // o menu do Umbriel, com as peças do control center: botões com contorno, o destaque que desliza e cartões.
 // À esquerda o layout do workspace e a janela em foco; à direita gap, borda e cantos.
 use amane::{
-    Center, Color, Column, Padding, Parent, Pointer, Rectangle, Row, Service, Size, Stack, Start, Text, Weight, Widget,
+    Center, Color, Column, Padding, Parent, Pointer, Rectangle, Row, Service, Size, Stack, Start, Widget,
     children,
 };
 
@@ -193,7 +193,7 @@ fn workspace(focus: &Focus) -> Rectangle {
 
 // um texto de uma linha, cortado se não couber; vem pronto, sem passar pela tradução
 fn line(width: f32, size: f32, color: Color, content: &str) -> Rectangle {
-    let text = Text::new(content).size(size).weight(Weight::Light).color(color);
+    let text = crate::typography::styled(content, size).color(color);
     let text = if matches!(text.width(), Size::Fixed(wide) if wide <= width) { text } else { text.elide() };
 
     Rectangle::new().width(width).height(size + 5.0).align_child(Start, Center).child(text)

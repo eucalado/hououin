@@ -48,16 +48,21 @@ pub use session::view as session;
 pub use settings::{PAGES as SETTINGS_PAGES, fill as fill_settings, hits as settings_hits, view as settings};
 pub use tray_menu::view as tray_menu;
 
-use amane::{Center, Rectangle, Text, Weight};
+use amane::{Center, Rectangle, Text};
 
 use crate::theme;
 
 pub fn label(text: &str, size: f32) -> Text {
-    // o traço fino cansa a vista em letra pequena: até 10 pontos o peso é o normal
-    Text::new(crate::lang::tr(text))
-        .size(size)
-        .weight(if size <= 10.0 { Weight::Regular } else { Weight::Light })
-        .color(theme::text())
+    // tamanho, espessura e família vêm dos ajustes de letra da superfície que está sendo desenhada
+    let line = Text::new(crate::lang::tr(text))
+        .size(size * crate::typography::scale())
+        .weight(crate::typography::weight(size))
+        .color(theme::text());
+
+    match crate::typography::family() {
+        Some(family) => line.font(&family),
+        None => line,
+    }
 }
 
 // uma cápsula com texto no meio, no jeito da barra do suzuha

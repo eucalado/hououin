@@ -165,6 +165,8 @@ pub fn describe(page: SettingsPage) -> (&'static str, &'static str, &'static str
 }
 
 pub fn view(shell: &Shell) -> Rectangle {
+    crate::typography::enter(crate::typography::Surface::Settings);
+
     // o rascunho e o aplicado são lidos antes de montar: as cores são consultadas no meio da montagem
     let changed = Settings::read().changed();
 

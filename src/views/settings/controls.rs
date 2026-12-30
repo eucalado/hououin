@@ -427,6 +427,64 @@ pub fn choice(page: &mut Page, key: &'static str, title: &str, detail: &str, opt
     page.row(ROW, line(page, ROW, title, detail, chips, total));
 }
 
+// uma lista retrátil: o botão mostra a escolha atual e, aberto, as opções aparecem em linhas logo abaixo
+pub fn dropdown(page: &mut Page, key: &'static str, title: &str, detail: &str, options: &[(String, String)]) {
+    const WIDTH: f32 = 210.0;
+    const OPTION: f32 = 30.0;
+
+    let current = Settings::read().staged(key).to_string();
+    let id = format!("{}/lista/{key}", page.scope);
+    let open = page.collapsed.contains(&id);
+
+    let name = options.iter().find(|(value, _)| *value == current).map_or_else(|| current.clone(), |(_, name)| name.clone());
+
+    let arrow = crate::glyph::fa(if open { crate::fa::CHEVRON_UP } else { crate::fa::CHEVRON_DOWN }, 12.0, 7.0, theme::muted());
+
+    let toggle = id.clone();
+
+    let button = Rectangle::new()
+        .width(WIDTH)
+        .height(CONTROL)
+        .radius(CONTROL / 2.0)
+        .fill(theme::hover())
+        .cursor(Pointer)
+        .press_over(theme::hover(), move |_| toggle_group(&toggle))
+        .padding(Padding { top: 0.0, right: 12.0, bottom: 0.0, left: 14.0 })
+        .align_child(Start, Center)
+        .child(Row::new(children![
+            Rectangle::new().width(WIDTH - 52.0).height(CONTROL).align_child(Start, Center).child(label(&name, 11.0).elide()),
+            arrow,
+        ]).gap(8.0).align(Center));
+
+    page.row(ROW, line(page, ROW, title, detail, button, WIDTH));
+
+    if !open {
+        return;
+    }
+
+    for (value, name) in options {
+        let selected = *value == current;
+        let value = value.clone();
+        let close = id.clone();
+        let fill = if selected { theme::with_opacity(theme::accent(), 0.28) } else { theme::with_opacity(theme::hover(), 0.0) };
+
+        let row = Rectangle::new()
+            .width(page.width)
+            .height(OPTION)
+            .fill(fill)
+            .cursor(Pointer)
+            .press_over(theme::hover(), move |_| {
+                settings::stage(key, &value);
+                toggle_group(&close);
+            })
+            .padding(Padding { top: 0.0, right: 16.0, bottom: 0.0, left: 32.0 })
+            .align_child(Start, Center)
+            .child(label(name, 11.0).elide());
+
+        page.row(OPTION, row);
+    }
+}
+
 fn chip_width(name: &str) -> f32 {
     (name.chars().count() as f32 * 6.4 + 22.0).max(44.0)
 }

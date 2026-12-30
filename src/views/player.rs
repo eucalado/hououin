@@ -312,7 +312,7 @@ fn time(duration: Duration) -> String {
 
 // título e artista vêm do player: não passam pela tradução
 fn track_line(content: &str, size: f32, color: amane::Color) -> Rectangle {
-    let text = amane::Text::new(content).size(size).weight(amane::Weight::Light).color(color);
+    let text = crate::typography::styled(content, size).color(color);
     let fits = matches!(text.width(), Size::Fixed(width) if width <= C_INFO);
 
     Rectangle::new()

@@ -35,6 +35,8 @@ const COVER: f32 = 159.0;
 const INFO: f32 = 188.0;
 
 pub fn view(_: &Shell) -> Rectangle {
+    crate::typography::enter(crate::typography::Surface::Overview);
+
     // com os menus completos o painel é mais alto: a fileira de cima cresce e a de baixo desce
     if super::menu_complete() {
         return tall();

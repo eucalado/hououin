@@ -272,9 +272,36 @@ fn build() -> Colors {
 
     colors.background = with_opacity(colors.background, alpha);
 
+    brighten_text(&mut colors, settings.number("text_light"));
+
     colors.border = edge(colors.text, settings::look(3));
 
     colors
+}
+
+// em tema escuro o texto vai para um tom mais claro da própria paleta (branco com um toque do acento);
+// o secundário acompanha. Em tema claro nada muda: ali o texto já é o escuro
+fn mix(from: Color, to: Color, amount: f32) -> Color {
+    let blend = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * amount).round().clamp(0.0, 255.0) as u8;
+
+    Color::rgb(blend(from.red(), to.red()), blend(from.green(), to.green()), blend(from.blue(), to.blue()))
+}
+
+fn brighten_text(colors: &mut Colors, amount: f32) {
+    let background = colors.background;
+    let luminance = 0.2126 * f32::from(background.red()) + 0.7152 * f32::from(background.green()) + 0.0722 * f32::from(background.blue());
+
+    if luminance > 127.0 || amount <= 0.0 {
+        return;
+    }
+
+    let amount = amount.clamp(0.0, 1.0);
+
+    let white = Color::rgb(255, 255, 255);
+    let tint = mix(white, colors.accent, 0.14);
+
+    colors.text = mix(colors.text, tint, amount);
+    colors.muted = mix(colors.muted, colors.text, amount * 0.6);
 }
 
 // as seis cores escolhidas; o resto sai delas

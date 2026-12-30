@@ -119,6 +119,16 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("language", "auto"),
     // o guia de boas-vindas já foi visto (ou dispensado)
     ("hello_done", "false"),
+    // letra: a superfície que o seletor mostra, o tamanho e a espessura de cada uma, a família e o quanto o texto clareia
+    ("font_surface", "settings"),
+    ("font_scale_settings", "1"),
+    ("font_scale_menus", "1"),
+    ("font_scale_overview", "1"),
+    ("font_weight_settings", "medium"),
+    ("font_weight_menus", "medium"),
+    ("font_weight_overview", "medium"),
+    ("font_family", ""),
+    ("text_light", "0.3"),
     // menu do Umbriel: vazio é "o que o config.toml disser"
     ("umbriel_gap", ""),
     ("umbriel_border", ""),

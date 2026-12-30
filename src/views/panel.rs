@@ -6,6 +6,7 @@ use crate::motion;
 use super::{calendar, control, label, launcher, notifications, overview, player, settings, umbriel};
 use crate::state::{self, Shell, Tab};
 use crate::theme;
+use crate::typography::{self, Surface};
 
 const TABS: [(Tab, &str); 4] = [
     (Tab::Apps, "launcher"),
@@ -34,6 +35,8 @@ pub fn complete() -> bool {
 const TAB_WIDTH: f32 = 73.0;
 
 fn content(tab: Tab, shell: &Shell) -> Rectangle {
+    typography::enter(if tab == Tab::Overview { Surface::Overview } else { Surface::Menus });
+
     match tab {
         Tab::Apps => launcher::view(&shell.query, shell.selected),
         Tab::Overview => overview::view(shell),
@@ -72,6 +75,15 @@ fn slide(old: Rectangle, new: Rectangle, progress: f32, height: f32) -> Rectangl
 
 pub fn view(shell: &Shell) -> Rectangle {
     let current = shell.tab;
+
+    // a letra do painel (abas e cabeçalho incluídos) segue os ajustes da superfície que está aberta
+    typography::enter(if shell.settings {
+        Surface::Settings
+    } else if current == Tab::Overview {
+        Surface::Overview
+    } else {
+        Surface::Menus
+    });
 
     // a overview é um painel à parte: sem cabeçalho de abas
     if current == Tab::Overview && !shell.settings {
@@ -200,6 +212,8 @@ fn corner_icon(icon: &str, color: amane::Color, round: bool) -> Rectangle {
 
 // o conteúdo de uma aba na aparência completa
 fn complete_content(tab: Tab, shell: &Shell) -> Rectangle {
+    typography::enter(if tab == Tab::Overview { Surface::Overview } else { Surface::Menus });
+
     let body = match tab {
         Tab::Apps => launcher::complete(&shell.query, shell.selected),
         Tab::Music => player::complete(),

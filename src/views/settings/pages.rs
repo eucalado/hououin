@@ -55,7 +55,57 @@ fn user(page: &mut Page) {
     page.end_group();
 }
 
+// o grupo "Letra": a lista retrátil escolhe a superfície, e o tamanho e a espessura abaixo valem para ela
+fn fonts(page: &mut Page) {
+    use crate::typography::{MAX_SCALE, MIN_SCALE, Surface};
+
+    let surface = Surface::from_name(Settings::read().staged("font_surface"));
+
+    let (scale, weight) = (surface.scale_key(), surface.weight_key());
+
+    page.group("Letra");
+
+    let surfaces = [("settings", "Ajustes"), ("menus", "Menus"), ("overview", "Overview")];
+    let surfaces: Vec<(String, String)> = surfaces.iter().map(|&(value, name)| (value.to_string(), crate::lang::tr(name).into_owned())).collect();
+
+    controls::dropdown(page, "font_surface", "Superfície", "Escolha onde o tamanho e a espessura abaixo valem: Ajustes, Menus (painel, lançador, música, calendário, controle) ou Overview", &surfaces);
+
+    controls::slider(
+        page,
+        scale,
+        "Tamanho da letra",
+        "Aumenta ou diminui o texto da superfície escolhida",
+        Range { min: MIN_SCALE, max: MAX_SCALE, step: 0.05, label: controls::plain },
+    );
+
+    controls::choice(
+        page,
+        weight,
+        "Espessura da letra",
+        "O texto principal usa esta espessura; o pequeno, um degrau abaixo",
+        &[("light", "Fina"), ("regular", "Normal"), ("medium", "Média"), ("semibold", "Semi"), ("bold", "Negrito")],
+    );
+
+    let mut families = vec![(String::new(), crate::lang::tr("Padrão (Poppins)").into_owned())];
+
+    families.extend(crate::typography::installed().into_iter().map(|name| (name.clone(), name)));
+
+    controls::dropdown(page, "font_family", "Fonte do shell", "A família de letra de todo o shell; a lista vem das fontes instaladas", &families);
+
+    controls::slider(
+        page,
+        "text_light",
+        "Clareza do texto",
+        "Em tema escuro, puxa o texto para um tom mais claro da paleta; 0 deixa como estava",
+        Range { min: 0.0, max: 1.0, step: 0.05, label: controls::plain },
+    );
+
+    page.end_group();
+}
+
 fn appearance(page: &mut Page) {
+    fonts(page);
+
     page.group("Tamanho");
     density(page, Which::Pill, "Densidade da pílula", "Tamanho da pílula, dos avisos e da sessão");
     density(page, Which::Menus, "Densidade dos menus", "Tamanho do painel, do seletor de papel de parede e destes ajustes");
