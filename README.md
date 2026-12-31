@@ -75,7 +75,7 @@ amane restart                     # swaps in the new build
 
 ### Optional programs
 
-When one is missing, the place where it shows up says so instead of staying empty. `nmcli` (network), `pactl` (sound), `curl` (weather and music covers), `cava` (spectrum), `wl-clipboard` (clipboard history), `grim` and `slurp` (screenshots), `pkill` (reloading kitty), `dconf` (GTK integration), `busctl` and `systemd-inhibit` (from systemd, for locking on suspend).
+When one is missing, the place where it shows up says so instead of staying empty. `nmcli` (network), `pactl` (sound), `curl` (weather, music covers and lyrics), `cava` (spectrum), `wl-clipboard` (clipboard history), `grim` and `slurp` (screenshots), `pkill` (reloading kitty), `dconf` (GTK integration), `busctl` and `systemd-inhibit` (from systemd, for locking on suspend).
 
 ### Warning about the system integrations
 
@@ -112,6 +112,10 @@ set a place instead of guessing one. It needs `curl`; without it the screen says
 When you switch tabs the content scrolls to the left.
 
 The Music tab has the cover, progress (click to seek), controls and the spectrum. The spectrum needs `cava` installed.
+
+### Song lyrics
+
+Settings > Integrations > **Song lyrics** (off by default; the closed-captions button next to the player controls turns it on and off too) shows the synced lyrics of the track that is playing, with the spectrum kept as a faint layer behind it: the current line and the next one in the compact menu, and the previous, current and next in the complete one. The lines scroll up when the current one changes (the animation follows the speed setting and "reduce motion"). The lyrics come from [LRCLIB](https://lrclib.net), a community database, through `curl`. Only the title, the artist and the duration of the track are sent, only while the music menu is open, and once per track: the lyrics are kept in `~/.cache/hououin/lyrics` (pruned after 90 days or 20 MB) and a track without lyrics is not asked again for three days. It needs the player to report the title, the artist and the duration (browser tabs often report a messy title and may not be found); only lyrics with timing are shown, and when there are none the spectrum stays. The player reports its position only once a second, so the shell keeps counting in between and starts each scroll half of its duration before the line's timestamp, so the line settles into place just as it is sung.
 When the volume changes from outside (keyboard keys), the pill shows the bar.
 
 In the extended pill, turn the mouse wheel over the clock to open the app menu, or over the music to open the player. Over the volume, the wheel changes the volume. In the menu, click a tab to switch to it; the mouse wheel over the tabs and the left and right arrow keys also work.
@@ -185,7 +189,7 @@ With the mouse on the pill or a menu open, the OSD doesn't show (the event is al
 
 ### Programs the shell depends on
 
-`pactl` (libpulse package), `nmcli` (NetworkManager), `cava` (spectrum), `curl` (weather and music covers from the web), `wl-clipboard` (clipboard history) and `busctl` (from systemd). When one is missing, the place where it shows up says so instead of staying empty.
+`pactl` (libpulse package), `nmcli` (NetworkManager), `cava` (spectrum), `curl` (weather, music covers and lyrics from the web), `wl-clipboard` (clipboard history) and `busctl` (from systemd). When one is missing, the place where it shows up says so instead of staying empty.
 
 ## Panel
 

@@ -1,14 +1,19 @@
 // aba de música: capa grande à esquerda; faixa, progresso, controles e cava à direita
 use crate::hover::Press;
-use std::time::Duration;
+use std::cell::RefCell;
+use std::hash::{Hash, Hasher};
+use std::time::{Duration, Instant};
 
 use amane::{Center, Column, End, Image, Media, Point, Pointer, Rectangle, Row, Service, Size, Start, Widget, children};
 
 use super::label;
 use super::music::{Button, icon};
 use crate::art;
+use crate::lyrics::Found;
 use crate::cava::{BARS, Spectrum};
 use crate::seek;
+use crate::motion::Glide;
+use crate::settings::Settings;
 use crate::theme;
 
 // a capa tem a altura da coluna da direita, para terminar junto com o cava
@@ -68,11 +73,10 @@ pub fn view() -> Rectangle {
     .gap(10.0)
     .align(Center);
 
-    let controls = Rectangle::new()
-        .width(INFO)
-        .height(36.0)
-        .align_child(Center, Center)
-        .child(controls);
+    let controls = Rectangle::new().width(INFO).height(36.0).child(amane::Stack::new(vec![
+        Box::new(Rectangle::new().width(INFO).height(36.0).align_child(Center, Center).child(controls)),
+        Box::new(lyric_toggle(26.0).translate(INFO - 26.0, 5.0)),
+    ]));
 
     // centralizada na altura da capa
     let info = Column::new(children![
@@ -96,7 +100,7 @@ pub fn view() -> Rectangle {
         Column::new(children![
             Row::new(children![cover, info]).gap(12.0).align(Start),
             space_wide(HEIGHT - COVER - CAVA),
-            spectrum(),
+            lyric_strip(player).unwrap_or_else(spectrum),
         ]),
     )
 }
@@ -202,6 +206,20 @@ fn spectrum() -> Rectangle {
         return card.child(label("Instale o cava", 11.0).color(theme::muted()));
     }
 
+    match spectrum_bars() {
+        Some(bars) => card.child(bars),
+        None => card.child(label("Instale o cava", 11.0).color(theme::muted())),
+    }
+}
+
+// só as barras pequenas do menu compacto; `None` sem o cava
+fn spectrum_bars() -> Option<Rectangle> {
+    let spectrum = Spectrum::read();
+
+    if spectrum.missing {
+        return None;
+    }
+
     let bars = (0..BARS)
         .map(|index| {
             let level = f32::from(spectrum.bars.get(index).copied().unwrap_or(0).min(100));
@@ -216,13 +234,7 @@ fn spectrum() -> Rectangle {
         })
         .collect();
 
-    card.child(
-        Rectangle::new()
-            .width(396.0)
-            .height(28.0)
-            .align_child(Center, End)
-            .child(Row::new(bars).gap(4.0).align(End)),
-    )
+    Some(Rectangle::new().width(396.0).height(28.0).align_child(Center, End).child(Row::new(bars).gap(4.0).align(End)))
 }
 
 // ---------- aparência completa ----------
@@ -294,7 +306,8 @@ pub fn complete() -> Rectangle {
         Box::new(seek_bar(player.name(), position, length, C_INFO).translate(C_LEFT, 90.0)),
         Box::new(Rectangle::new().width(C_INFO).height(12.0).child(times).translate(C_LEFT, 105.0)),
         Box::new(Rectangle::new().width(C_INFO).height(40.0).align_child(Center, Center).child(buttons).translate(C_LEFT, 124.0)),
-        Box::new(bars().translate(C_MARGIN, C_FLOOR - C_BARS_HEIGHT)),
+        Box::new(lyric_toggle(26.0).translate(C_LEFT + C_INFO - 26.0, 131.0)),
+        Box::new(lyric_area(player).unwrap_or_else(bars).translate(C_MARGIN, C_FLOOR - C_BARS_HEIGHT)),
     ];
 
     card.child(amane::Stack::new(layers))
@@ -335,7 +348,228 @@ fn round_button(kind: Button, size: f32, main: bool) -> Rectangle {
         .child(icon(kind, color))
 }
 
-// as barras do espectro, alternando o acento e o tom suave
+// ---------- a letra ----------
+
+// liga e desliga a letra direto no player (é a mesma chave da tela de ajustes)
+fn lyric_toggle(size: f32) -> Rectangle {
+    let on = Settings::read().flag("lyrics");
+    let (fill, color) = if on { (theme::accent(), theme::surface()) } else { (theme::hover(), theme::muted()) };
+
+    Rectangle::new()
+        .width(size)
+        .height(size)
+        .radius(size / 2.0)
+        .fill(fill)
+        .cursor(Pointer)
+        .align_child(Center, Center)
+        .child(crate::glyph::fa(crate::fa::CLOSED_CAPTIONING, size * 0.5, size * 0.5, color))
+        .on_click(move |_| crate::settings::set("lyrics", !on))
+}
+
+// a rolagem: quando a linha atual muda, as linhas sobem um passo em vez de trocar de repente.
+// A view só lê; o estado fica aqui (a view não pode escrever em um Service)
+struct Scroll {
+    key: u64,
+    index: i64,
+    glide: Glide,
+}
+
+thread_local! {
+    static SCROLL: RefCell<Option<Scroll>> = const { RefCell::new(None) };
+}
+
+const SCROLL_TIME: Duration = Duration::from_millis(300);
+
+// o player só informa a posição uma vez por segundo; entre uma leitura e outra, o relógio daqui
+// continua contando, senão a linha trocaria até um segundo atrasada
+struct Anchor {
+    key: u64,
+    position: Duration,
+    seen: Instant,
+}
+
+thread_local! {
+    static ANCHOR: RefCell<Option<Anchor>> = const { RefCell::new(None) };
+}
+
+fn estimated(key: u64, player: &amane::MediaPlayer) -> Duration {
+    let position = player.position();
+
+    ANCHOR.with(|cell| {
+        let mut cell = cell.borrow_mut();
+
+        let fresh = match cell.as_ref() {
+            Some(anchor) => anchor.key != key || anchor.position != position,
+            None => true,
+        };
+
+        if fresh {
+            *cell = Some(Anchor { key, position, seen: Instant::now() });
+        }
+
+        match cell.as_ref() {
+            Some(anchor) if player.playing() => position + anchor.seen.elapsed().min(Duration::from_millis(1100)),
+            _ => position,
+        }
+    })
+}
+
+// quanto falta rolar: 1 logo após a troca de linha, 0 quando assentou
+fn scrolled(key: u64, index: i64) -> f32 {
+    let time = SCROLL_TIME.mul_f32(Settings::read().motion());
+
+    SCROLL.with(|cell| {
+        let mut cell = cell.borrow_mut();
+
+        match cell.as_mut() {
+            Some(scroll) if scroll.key == key => {
+                if scroll.index != index {
+                    // só um passo para a frente rola; um pulo (o usuário mudou o tempo) assenta direto
+                    scroll.glide = Glide::new(if index == scroll.index + 1 { 1.0 } else { 0.0 }).duration(time);
+                    scroll.glide.to(0.0);
+                    scroll.index = index;
+                }
+
+                scroll.glide.value()
+            }
+
+            _ => {
+                *cell = Some(Scroll { key, index, glide: Glide::new(0.0).duration(time) });
+
+                0.0
+            }
+        }
+    })
+}
+
+// uma linha da letra, centrada e cortada com reticências quando não cabe
+fn sung(text: &str, size: f32, width: f32, height: f32, opacity: f32) -> Rectangle {
+    let row = Rectangle::new().width(width).height(height).align_child(Center, Center);
+
+    if text.is_empty() {
+        return row;
+    }
+
+    // a letra vem da internet: sem tradução
+    let content = crate::typography::styled(text, size).color(theme::text());
+    let fits = matches!(content.width(), Size::Fixed(shown) if shown <= width);
+
+    row.opacity(opacity).child(if fits { content } else { content.elide() })
+}
+
+// a letra numa janela de `slots` linhas (`before` delas acima da atual), com a rolagem entre as trocas.
+// Cada linha tem a mesma fonte; a atual se destaca pela opacidade. `None` quando não há letra
+// para mostrar (a tela volta ao espectro)
+fn lyric_scroll(player: &amane::MediaPlayer, before: i64, slots: i64, size: f32, row: f32, width: f32, height: f32) -> Option<Rectangle> {
+    let title = player.title();
+    let artist = player.artist();
+
+    let found = crate::lyrics::find(title, artist, player.length());
+
+    let window = Rectangle::new().width(width).height(height).clip();
+
+    let lines = match found {
+        Found::Nothing => return None,
+
+        Found::Instrumental => {
+            let text = crate::lang::tr("♪ Instrumental");
+
+            return Some(window.align_child(Center, Center).child(sung(&text, size, width, row, 1.0)));
+        }
+
+        Found::Lines(lines) => lines,
+    };
+
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    (title, artist, player.length()).hash(&mut hasher);
+    let key = hasher.finish();
+
+    // a rolagem começa antes do tempo anotado, para a linha estar chegando ao lugar quando ela é cantada
+    // (sem movimento, não há antecipação: troca exatamente no tempo)
+    let now = estimated(key, player) + SCROLL_TIME.mul_f32(Settings::read().motion()) / 2;
+    let current = crate::lyrics::current(&lines, now).map_or(-1, |index| index as i64);
+
+    // perto da próxima troca, a janela passa a pedir quadros para ela não esperar a próxima leitura
+    if player.playing() && usize::try_from(current + 1).ok().and_then(|index| lines.get(index)).is_some_and(|next| next.at.saturating_sub(now) < Duration::from_millis(1300)) {
+        amane::request_frame();
+    }
+
+    let left = scrolled(key, current);
+
+    // uma linha escondida acima (a que acabou de sair) e uma abaixo (a que vai entrar)
+    let first = -before - 1;
+    let last = slots - before;
+
+    let rows = (first..=last)
+        .map(|offset| {
+            let text = usize::try_from(current + offset).ok().and_then(|index| lines.get(index)).map_or("", |line| line.text.as_str());
+
+            let opacity = match offset {
+                0 => 1.0 - 0.55 * left,
+                -1 => 0.45 + 0.55 * left,
+                _ if offset < -1 => 0.45 * left,
+                _ if offset == last => 0.45 * (1.0 - left),
+                _ => 0.45,
+            };
+
+            Box::new(sung(text, size, width, row, opacity)) as Box<dyn Widget>
+        })
+        .collect();
+
+    // em repouso a linha escondida fica acima da janela; recém-trocada, tudo está um passo abaixo
+    let top = (height - slots as f32 * row) / 2.0 - row + left * row;
+
+    let column = Rectangle::new().width(width).height(row * (last - first + 1) as f32).translate(0.0, top).child(Column::new(rows));
+
+    Some(window.align_child(Start, Start).child(column))
+}
+
+// as barras do cava como camada de fundo: baixas, para a letra continuar legível por cima
+const BACKDROP: f32 = 0.3;
+
+// no menu compacto, no lugar do espectro: a linha atual e a próxima
+fn lyric_strip(player: &amane::MediaPlayer) -> Option<Rectangle> {
+    let text = lyric_scroll(player, 0, 2, LYRIC_COMPACT, 18.0, 424.0 - 32.0, 36.0)?;
+
+    let card = Rectangle::new()
+        .width(424.0)
+        .height(CAVA)
+        .radius(CAVA / 2.0)
+        .fill(theme::chip_shell(theme::surface()))
+        .border(theme::outline_width(), theme::outline())
+        .align_child(Center, Center);
+
+    let mut layers: Vec<Box<dyn Widget>> = Vec::new();
+
+    if let Some(backdrop) = spectrum_bars() {
+        layers.push(Box::new(backdrop.opacity(BACKDROP)));
+    }
+
+    layers.push(Box::new(text));
+
+    Some(card.child(amane::Stack::new(layers)))
+}
+
+// no menu completo, no lugar das barras: a anterior, a atual e a próxima
+fn lyric_area(player: &amane::MediaPlayer) -> Option<Rectangle> {
+    let text = lyric_scroll(player, 1, 3, LYRIC_COMPLETE, 25.0, C_SPECTRUM, C_BARS_HEIGHT)?;
+
+    let area = Rectangle::new().width(C_SPECTRUM).height(C_BARS_HEIGHT);
+
+    let mut layers: Vec<Box<dyn Widget>> = Vec::new();
+
+    if !Spectrum::read().missing {
+        layers.push(Box::new(bars().opacity(BACKDROP)));
+    }
+
+    layers.push(Box::new(text));
+
+    Some(area.child(amane::Stack::new(layers)))
+}
+
+const LYRIC_COMPACT: f32 = 13.0;
+const LYRIC_COMPLETE: f32 = 16.0;
+
 fn bars() -> Rectangle {
     let spectrum = Spectrum::read();
     let area = Rectangle::new().width(C_SPECTRUM).height(C_BARS_HEIGHT);

@@ -1,4 +1,4 @@
-// poda das pastas de ~/.cache/hououin que crescem com o uso: capas de música baixadas, cópias
+// poda das pastas de ~/.cache/hououin que crescem com o uso: capas e letras de música baixadas, cópias
 // em PNG de papéis de parede e PNGs dos ícones da bandeja. Some o que não é usado há dias e, passando do limite de tamanho,
 // o mais antigo primeiro. Quem usa um arquivo o "toca" (`used`), então o que está em uso não envelhece.
 use std::collections::HashSet;
@@ -21,6 +21,10 @@ const ART_LIMIT: u64 = 100 * MEGABYTE;
 const WALL_DAYS: u64 = 60;
 const WALL_LIMIT: u64 = 400 * MEGABYTE;
 
+// letras: pequenas (alguns KB) e fáceis de buscar de novo, mas cada faixa nova custa uma ida à internet
+const LYRICS_DAYS: u64 = 90;
+const LYRICS_LIMIT: u64 = 20 * MEGABYTE;
+
 // ícones da bandeja: minúsculos e refeitos na hora quando o programa se registra; um programa que troca
 // o ícone toda hora (um medidor, um relógio) gera um arquivo novo a cada troca
 const TRAY_DAYS: u64 = 14;
@@ -30,6 +34,10 @@ const TRAY_LIMIT: u64 = 30 * MEGABYTE;
 pub fn sweep(keep: &[PathBuf]) {
     if let Some(folder) = crate::art::folder() {
         prune(&folder, Duration::from_secs(ART_DAYS * DAY), ART_LIMIT, keep, SystemTime::now());
+    }
+
+    if let Some(folder) = crate::lyrics::folder() {
+        prune(&folder, Duration::from_secs(LYRICS_DAYS * DAY), LYRICS_LIMIT, keep, SystemTime::now());
     }
 
     prune(&crate::wallpaper::folder(), Duration::from_secs(WALL_DAYS * DAY), WALL_LIMIT, keep, SystemTime::now());

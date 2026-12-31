@@ -119,6 +119,8 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("language", "auto"),
     // o guia de boas-vindas já foi visto (ou dispensado)
     ("hello_done", "false"),
+    // a letra da música no menu de música (busca no LRCLIB; desligado até a pessoa pedir)
+    ("lyrics", "false"),
     // letra: a superfície que o seletor mostra, o tamanho e a espessura de cada uma, a família e o quanto o texto clareia
     ("font_surface", "settings"),
     ("font_scale_settings", "1"),

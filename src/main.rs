@@ -15,6 +15,7 @@ mod source;
 mod integrations;
 mod greeter_export;
 mod hello;
+mod lyrics;
 mod typography;
 mod hover;
 mod icons;

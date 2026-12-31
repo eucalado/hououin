@@ -35,6 +35,7 @@ icons! {
     GLOBE = "solid/globe";
     TV = "solid/tv";
     MUSIC = "solid/music";
+    CLOSED_CAPTIONING = "solid/closed-captioning";
     FILE_LINES = "solid/file-lines";
     CODE = "solid/code";
     GAMEPAD = "solid/gamepad";

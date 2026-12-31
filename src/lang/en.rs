@@ -191,6 +191,11 @@ pub const EN: &[(&str, &str)] = &[
     ("A família de letra de todo o shell; a lista vem das fontes instaladas", "The typeface for the whole shell; the list comes from the installed fonts"),
     ("Clareza do texto", "Text brightness"),
     ("Em tema escuro, puxa o texto para um tom mais claro da paleta; 0 deixa como estava", "In a dark theme, pulls the text toward a lighter tone of the palette; 0 leaves it as it was"),
+    // letras de música
+    ("Letras de música", "Song lyrics"),
+    ("Letra sincronizada (LRCLIB)", "Synced lyrics (LRCLIB)"),
+    ("Mostra a linha atual no menu de música. Só busca com o menu aberto, e envia título, artista e duração da faixa ao lrclib.net; a letra fica em cache", "Shows the current line in the music menu. It only looks up lyrics while the menu is open, and sends the track's title, artist and duration to lrclib.net; the lyrics are cached"),
+    ("♪ Instrumental", "♪ Instrumental"),
     // guia de boas-vindas
     ("Boas-vindas", "Welcome"),
     ("Primeiros passos", "First steps"),

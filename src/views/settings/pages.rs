@@ -691,6 +691,16 @@ fn integrations(page: &mut Page) {
 
     page.end_group();
 
+    page.group("Letras de música");
+    controls::switch(
+        page,
+        "lyrics",
+        "Letra sincronizada (LRCLIB)",
+        "Mostra a linha atual no menu de música. Só busca com o menu aberto, e envia título, artista e duração da faixa ao lrclib.net; a letra fica em cache",
+    );
+
+    page.end_group();
+
     page.group("Terminais e programas");
     controls::switch(page, "integration_kitty", "Kitty", &files("hououin-kitty.conf", "use include no kitty.conf"));
     controls::switch(page, "integration_foot", "Foot", &files("hououin-foot.ini", "use include no foot.ini"));
