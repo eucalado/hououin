@@ -187,8 +187,10 @@ pub struct Shell {
     workspaces_width: f32,
     // a pílula da bandeja só existe com ícones (0 = escondida)
     tray_width: f32,
-    // a bandeja está aberta (só vale na espiada)
+    // a bandeja está aberta (só vale na espiada, ou no módulo dos botões da rolagem)
     pub tray_open: bool,
+    // o modo de rolagem: a faixa de módulos e o gesto
+    pub scroll: crate::scroller::Scroll,
 
     hovered: bool,
     polkit: bool,
@@ -263,6 +265,7 @@ impl Service for Shell {
             workspaces_width: 80.0,
             tray_width: 0.0,
             tray_open: false,
+            scroll: crate::scroller::Scroll::new(),
             hovered: false,
             polkit: false,
             panel: false,
@@ -293,7 +296,7 @@ impl Shell {
             Mode::Panel
         } else if self.alerting {
             Mode::Alert
-        } else if self.hovered || self.tray_menu {
+        } else if (self.hovered || self.tray_menu) && !crate::scroller::enabled() {
             Mode::Peek
         } else {
             Mode::Rest
@@ -355,6 +358,8 @@ impl Shell {
     pub fn target_width(&self) -> f32 {
         match self.mode {
             // com notificações novas o sino ganha lugar ao lado da hora
+            // na rolagem a largura é a do módulo à vista (ou o ponto do puxão)
+            Mode::Rest if crate::scroller::enabled() => self.scroll_width(),
             Mode::Rest if self.unread > 0 => metrics::REST_UNREAD_WIDTH,
             Mode::Rest => metrics::REST_WIDTH,
             Mode::Peek => self.peek_layout().width,
@@ -410,10 +415,12 @@ impl Shell {
             self.fade.to(1.0);
         }
 
-        // a bandeja só fica aberta na espiada
-        if self.mode != Mode::Peek {
+        // a bandeja só fica aberta na espiada (ou, na rolagem, com os botões à vista)
+        if self.mode != Mode::Peek && !(self.mode == Mode::Rest && self.scroll.module == crate::scroller::Module::Group && crate::scroller::enabled()) {
             self.tray_open = false;
         }
+
+        self.sync_scroll();
 
         self.width.to(self.target_width());
         self.height.to(self.target_height());
@@ -438,6 +445,7 @@ mod ipc;
 mod notes;
 mod wall;
 mod keys;
+mod scroll;
 
 pub use prefs::*;
 pub use peek::*;
@@ -448,3 +456,4 @@ pub use ipc::*;
 pub use notes::*;
 pub use wall::*;
 pub use keys::*;
+pub use scroll::*;

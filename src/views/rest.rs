@@ -17,7 +17,7 @@ pub fn view(unread: u32) -> Rectangle {
             .height(24.0)
             .radius(theme::round_pill(12.0))
             .cursor(Pointer)
-            .on_click(|_| state::open(Tab::Notifications))
+            .on_click(|_| if state::still() { state::open(Tab::Notifications) })
             .align_child(Center, Center)
             .child(bell(theme::accent()));
 

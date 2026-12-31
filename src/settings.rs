@@ -87,7 +87,10 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("wallpaper_duration", "700"),
     ("wallpaper_shuffle", "false"),
     ("wallpaper_shuffle_minutes", "30"),
-    // pílula
+    // pílula: "expand" estende ao passar o mouse; "scroll" mostra um módulo por vez e rola ao puxar
+    ("pill_behavior", "expand"),
+    // segundos até a rolagem voltar ao relógio
+    ("pill_scroll_return", "5"),
     ("pill_music", "true"),
     ("pill_date", "true"),
     ("pill_workspaces", "true"),

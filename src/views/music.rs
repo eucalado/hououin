@@ -39,15 +39,15 @@ pub fn view() -> Rectangle {
         .width(104.0)
         .height(20.0)
         .cursor(Pointer)
-        .on_click(|_| state::open(Tab::Music))
+        .on_click(|_| if state::still() { state::open(Tab::Music) })
         .align_child(Start, Center)
         .child(label(title, 11.0).elide());
 
     let row = Row::new(children![
         name,
-        button(Button::Previous).on_click(|_| Media::previous()),
-        button(toggle).on_click(|_| Media::play_pause()),
-        button(Button::Next).on_click(|_| Media::next()),
+        button(Button::Previous).on_click(|_| if state::still() { Media::previous() }),
+        button(toggle).on_click(|_| if state::still() { Media::play_pause() }),
+        button(Button::Next).on_click(|_| if state::still() { Media::next() }),
     ])
     .gap(2.0)
     .align(Center);

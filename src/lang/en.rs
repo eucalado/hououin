@@ -1,5 +1,12 @@
 // português (o texto do código) → inglês dos EUA
 pub const EN: &[(&str, &str)] = &[
+    // ---------- modo de rolagem ----------
+    ("Modo da pílula", "Pill mode"),
+    ("Expansão", "Expansion"),
+    ("Rolagem", "Scrolling"),
+    ("Expansão estende ao passar o mouse; rolagem mostra um módulo por vez e desliza ao segurar e puxar para os lados", "Expansion extends on hover; scrolling shows one module at a time and slides when you hold and pull sideways"),
+    ("Voltar ao relógio", "Back to the clock"),
+    ("Na rolagem, quanto tempo a pílula espera (com o mouse fora dela) antes de voltar ao relógio", "In scrolling mode, how long the pill waits (with the mouse off it) before going back to the clock"),
     // ---------- ajustes: páginas ----------
     ("Usuário", "User"),
     ("Como você aparece no painel e na tela de bloqueio", "How you appear in the panel and on the lock screen"),

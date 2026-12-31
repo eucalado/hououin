@@ -513,6 +513,25 @@ fn count_images(folder: &std::path::Path) -> String {
 }
 
 fn pill(page: &mut Page) {
+    page.group("Modo da pílula");
+    controls::choice(
+        page,
+        "pill_behavior",
+        "Comportamento",
+        "Expansão estende ao passar o mouse; rolagem mostra um módulo por vez e desliza ao segurar e puxar para os lados",
+        &[("expand", "Expansão"), ("scroll", "Rolagem")],
+    );
+
+    controls::slider(
+        page,
+        "pill_scroll_return",
+        "Voltar ao relógio",
+        "Na rolagem, quanto tempo a pílula espera (com o mouse fora dela) antes de voltar ao relógio",
+        Range { min: 1.0, max: 30.0, step: 1.0, label: controls::seconds },
+    );
+
+    page.end_group();
+
     page.group("Itens da pílula");
     controls::switch(page, "pill_music", "Música", "Nome da faixa à esquerda da pílula estendida");
     controls::switch(page, "pill_date", "Data", "Dia da semana e data ao lado da música");

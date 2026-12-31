@@ -109,7 +109,7 @@ fn time(clock: &Clock, width: f32) -> Rectangle {
 }
 
 // clique abre o mixer; a roda do mouse muda o volume geral
-fn volume() -> Rectangle {
+pub(super) fn volume() -> Rectangle {
     let master = Mixer::read().master().cloned();
 
     let (muted, text) = match &master {
@@ -133,7 +133,7 @@ fn volume() -> Rectangle {
         .radius(theme::round_pill(12.0))
         .fill(theme::chip_pill(theme::surface()))
         .cursor(Pointer)
-        .on_click(|_| state::open(Tab::Sound))
+        .on_click(|_| if state::still() { state::open(Tab::Sound) })
         .align_child(Center, Center)
         .child(row);
 
@@ -214,7 +214,7 @@ pub fn tray_bar() -> Option<Rectangle> {
 }
 
 // ícone desenhado, para não depender de fonte de ícones
-fn power() -> Rectangle {
+pub(super) fn power() -> Rectangle {
     let icon = crate::glyph::fa(crate::fa::POWER_OFF, 12.0, 12.0, theme::urgent());
 
     Rectangle::new()
@@ -223,12 +223,12 @@ fn power() -> Rectangle {
         .radius(theme::round_pill(12.0))
         .fill(theme::chip_pill(theme::surface()))
         .cursor(Pointer)
-        .on_click(|_| state::open_session())
+        .on_click(|_| if state::still() { state::open_session() })
         .align_child(Center, Center)
         .child(icon)
 }
 
-fn slot(text: Text, width: f32, align: impl Into<amane::Align>) -> Rectangle {
+pub(super) fn slot(text: Text, width: f32, align: impl Into<amane::Align>) -> Rectangle {
     Rectangle::new()
         .width(width)
         .height(24.0)
@@ -237,20 +237,20 @@ fn slot(text: Text, width: f32, align: impl Into<amane::Align>) -> Rectangle {
 }
 
 // o botão da bandeja: três controles deslizantes; clicar abre ou fecha a bandeja
-fn toggle(open: bool) -> Rectangle {
+pub(super) fn toggle(open: bool) -> Rectangle {
     Rectangle::new()
         .width(BUTTON)
         .height(BUTTON)
         .radius(BUTTON / 2.0)
         .fill(theme::chip_pill(if open { theme::hover() } else { theme::surface() }))
         .cursor(Pointer)
-        .on_click(|_| state::toggle_tray())
+        .on_click(|_| if state::still() { state::toggle_tray() })
         .align_child(Center, Center)
         .child(crate::glyph::fa(crate::fa::SLIDERS, 14.0, 14.0, theme::urgent()))
 }
 
 // o sino: azul com notificações novas, apagado sem elas; clicar abre o histórico
-fn bell_button(unread: u32) -> Rectangle {
+pub(super) fn bell_button(unread: u32) -> Rectangle {
     let color = if unread > 0 { theme::accent() } else { theme::muted() };
 
     Rectangle::new()
@@ -259,7 +259,7 @@ fn bell_button(unread: u32) -> Rectangle {
         .radius(BUTTON / 2.0)
         .fill(theme::chip_pill(theme::surface()))
         .cursor(Pointer)
-        .on_click(|_| state::open(Tab::Notifications))
+        .on_click(|_| if state::still() { state::open(Tab::Notifications) })
         .align_child(Center, Center)
         .child(super::bell(color))
 }

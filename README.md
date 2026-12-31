@@ -280,6 +280,14 @@ The clock is always in the center. On the left, the music and the date (next to 
 
 Workspaces: numbers only; with more than 5, 5 appear around the active one and an ellipsis (`…`) marks the ones left out. Volume: icon and percentage; when muted, the icon is crossed by a line.
 
+### Scrolling mode
+
+In Settings > Pill > **Pill mode** you can switch from *Expansion* (the pill extends when the mouse is over it) to *Scrolling*: the pill stays small, shows one module at a time and does not extend on hover. Hold the left button on it and pull sideways to slide to the next module; the pill grows or shrinks to the size of the module it reveals, and it settles on the nearest one when you let go (a pull of a third of the way is enough to go to the neighbor).
+
+From the clock, pulling right goes to the date and then to the music; pulling left goes to the workspaces (with the volume, when it is on) and then to the notifications, tray and session buttons. Pulling the other way goes back through them. A plain click works as in the extended pill: on the clock it opens the overview, on the date the calendar, and the buttons and workspace numbers do their usual thing. The mouse wheel over the pill also moves between the modules, one at a time: forward (wheel down) goes to the module on the right, backward to the one on the left (over the volume button the wheel still changes the volume). Modules you turned off in Settings > Pill are skipped. After the time set in **Back to the clock** (1 to 30 s, 5 by default) with the mouse off the pill, it returns to the clock by itself. Buttons ignore the click that ends a pull (and letting go over the button where the pull began already settles it), so dragging from a workspace number does not switch workspace.
+
+The release of the button is only seen when it happens over the pill or when you stop moving for a moment (about 0.2 s), because the toolkit does not report a release elsewhere: if you hold still for that long, the pill settles and keeps going from there if you move again.
+
 ### Tray
 
 It shows the icons of programs running in the background (the StatusNotifierItem protocol). The sliders button (before the session button) is always in the same place and only appears when there are icons. Clicking it opens a small tray right below the pill, sized exactly to the icons. Clicking the extended pill or moving the mouse away from the tray closes it (leaving also closes the pill). When you open an icon's menu the small tray disappears; moving the mouse away from the menu closes the menu and the pill, and clicking the pill closes only the menu.
@@ -304,7 +312,7 @@ Pages for the ipc: `usuario`, `aparencia`, `cores`, `lancador`, `wallpaper`, `pi
 | Colors | scheme (Default, Dynamic, Catppuccin, Gruvbox, Nord, Rosé Pine), light/dark mode, manual accent, saturation and contrast |
 | Launcher | layout (list or icon grid), visible rows, icons, descriptions, remember search, close on launch, Esc clears first, `>` commands (settings, colors, wallpaper, mixer, lock, session); `!command` runs the text in the shell (`sh -c`), like `!htop` or `!kitty -e btop` |
 | Wallpaper | folder, transition (none, fade, zoom, circle: the new image grows out of the pill at the top of the screen) and duration, shuffle with interval, colors follow the image |
-| Pill | music, date, workspaces, volume, tray, 24 h or 12 h clock, seconds, delay before extending (0 to 2 s with the mouse resting on the pill; 0 is instant), distance from the top edge (0 to 20 px, 6 by default; the gap also reacts to the pointer), space between the pill and the windows (-10 to 40 px added to the reserved space, 0 by default; the compositor gap comes on top of it) |
+| Pill | music, date, workspaces, volume, tray, 24 h or 12 h clock, seconds, mode (expansion or scrolling), seconds before scrolling goes back to the clock (1 to 30), delay before extending (0 to 2 s with the mouse resting on the pill; 0 is instant), distance from the top edge (0 to 20 px, 6 by default; the gap also reacts to the pointer), space between the pill and the windows (-10 to 40 px added to the reserved space, 0 by default; the compositor gap comes on top of it) |
 | Notifications | alerts on the pill, do not disturb, alert duration, test notification |
 | Behavior | click outside closes, opening wallpapers on hover, animation speed, reduce motion |
 | Weather | place name, latitude and longitude (they win over the name), Celsius or Fahrenheit, interval, refresh now |

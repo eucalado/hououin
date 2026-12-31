@@ -84,12 +84,16 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
     let target_width = shell.target_width();
     let target_height = shell.target_height();
 
+    // na rolagem o repouso é uma faixa de módulos que corre sob a pílula
+    let scrolling = mode == Mode::Rest && crate::scroller::enabled();
+
     // o conteúdo já nasce no tamanho final e é recortado, sem se espremer
     let content = Rectangle::new()
-        .width(target_width)
+        .width(if scrolling { width } else { target_width })
         .height(target_height)
         .opacity(shell.fade.value())
         .child(match mode {
+            Mode::Rest if scrolling => views::scroller(&shell, width),
             Mode::Rest => views::rest(shell.unread),
             Mode::Peek => views::peek(&shell),
             Mode::Alert => match (&shell.osd, shell.volume, &shell.toast) {
@@ -154,7 +158,11 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
         .on_hover(state::hover)
         .child(pill);
 
+    let gestures = scrolling;
+
     let reach = match mode {
+        // na rolagem quem clica é a faixa de gesto por baixo
+        Mode::Rest if gestures => reach.on_scroll(|scroll| state::scroll_wheel(scroll.y > 0.0)),
         Mode::Rest => reach.cursor(Pointer).on_click(|_| state::open(Tab::Overview)),
         Mode::Peek => reach.cursor(Pointer).on_click(|_| state::peek_click()),
         Mode::Alert => reach.cursor(Pointer).on_click(|_| state::alert_click()),
@@ -167,17 +175,24 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
     // a área do mouse é o tamanho final: assim ela não treme durante a animação
     let target_scale = shell.target_scale();
 
+    // puxando, o mouse pode sair da pílula: a janela inteira escuta até soltar
+    let pulling = scrolling && shell.scroll.dragging;
+
     let area = InputArea {
-        x: ((WINDOW_W - target_width * target_scale) / 2.0) as i32,
+        x: if pulling { 0 } else { ((WINDOW_W - target_width * target_scale) / 2.0) as i32 },
         y: 0,
-        width: (target_width * target_scale).ceil() as i32,
+        width: if pulling { WINDOW_W as i32 } else { (target_width * target_scale).ceil() as i32 },
         height: ((top + target_height) * target_scale).ceil() as i32,
     };
 
     let mut areas = vec![area];
 
     // a bandeja de ícones, logo abaixo da espiada
-    let bar = if mode == Mode::Peek && shell.tray_open { views::tray_bar() } else { None };
+    let bar = if (mode == Mode::Peek || (scrolling && shell.scroll.module == crate::scroller::Module::Group)) && shell.tray_open {
+        views::tray_bar()
+    } else {
+        None
+    };
     let count = Tray::read().items.len();
 
     // a pílula e, abaixo dela, a bandeja (a coluna só existe com a bandeja aberta)
@@ -195,6 +210,26 @@ fn pill_window(layer: Layer, active: bool) -> LayerWindow {
     let slot = Rectangle::new().width(theme::WINDOW_WIDTH);
 
     let slot = if bar.is_some() { slot.height(tray::bar_top()) } else { slot.height(Parent) };
+
+    // a faixa de gesto tem largura fixa (a pílula muda de tamanho enquanto se puxa, e o ponto do mouse
+    // precisa de uma régua que não ande); fica por baixo, os botões dos módulos ficam por cima
+    let reach = if gestures {
+        let surface = Rectangle::new()
+            .width(theme::WINDOW_WIDTH)
+            .height(Parent)
+            .on_scroll(|scroll| state::scroll_wheel(scroll.y > 0.0))
+            .on_drag(|point: amane::Point| state::scroll_drag(point.x))
+            .on_click(|_| state::scroll_click());
+
+        let centered = Rectangle::new().width(theme::WINDOW_WIDTH).height(Parent).align_child(Center, Start).child(reach);
+
+        Rectangle::new()
+            .width(theme::WINDOW_WIDTH)
+            .height(Parent)
+            .child(Stack::new(vec![Box::new(surface) as Box<dyn amane::Widget>, Box::new(centered)]).width(Parent).height(Parent))
+    } else {
+        reach
+    };
 
     let pill_slot = slot.align_child(Center, Start).child(reach);
 

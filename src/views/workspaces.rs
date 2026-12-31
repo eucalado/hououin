@@ -51,7 +51,11 @@ fn chip(workspace: &Workspace) -> Rectangle {
         .width(workspace.width())
         .height(24.0)
         .cursor(Pointer)
-        .on_click(move |_| umbriel::switch(index, output.clone()))
+        .on_click(move |_| {
+            if crate::state::still() {
+                umbriel::switch(index, output.clone());
+            }
+        })
         .align_child(Center, Center)
         .child(label(&workspace.label, 14.0).color(color))
 }

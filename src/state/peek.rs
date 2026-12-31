@@ -72,6 +72,12 @@ pub fn set_tray_width(width: f32) {
 }
 
 pub fn hover(inside: bool) {
+    // na rolagem a pílula não estende: o mouse em cima só segura a contagem de volta
+    if crate::scroller::enabled() {
+        scroll_hover(inside);
+        return;
+    }
+
     let ticket = {
         let mut shell = Shell::write();
 

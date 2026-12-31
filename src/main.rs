@@ -39,6 +39,7 @@ mod lang;
 mod log;
 mod polkit;
 mod screenshot;
+mod scroller;
 mod seek;
 mod session;
 mod settings;
