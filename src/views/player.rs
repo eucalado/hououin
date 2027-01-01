@@ -443,7 +443,7 @@ fn scrolled(key: u64, index: i64) -> f32 {
 }
 
 // uma linha da letra, centrada e cortada com reticências quando não cabe
-fn sung(text: &str, size: f32, width: f32, height: f32, opacity: f32) -> Rectangle {
+fn sung(text: &str, size: f32, width: f32, height: f32) -> Rectangle {
     let row = Rectangle::new().width(width).height(height).align_child(Center, Center);
 
     if text.is_empty() {
@@ -454,13 +454,66 @@ fn sung(text: &str, size: f32, width: f32, height: f32, opacity: f32) -> Rectang
     let content = crate::typography::styled(text, size).color(theme::text());
     let fits = matches!(content.width(), Size::Fixed(shown) if shown <= width);
 
-    row.opacity(opacity).child(if fits { content } else { content.elide() })
+    row.child(if fits { content } else { content.elide() })
+}
+
+fn measured(text: &str, size: f32) -> f32 {
+    match crate::typography::styled(text, size).width() {
+        Size::Fixed(shown) => shown,
+        _ => f32::MAX,
+    }
+}
+
+thread_local! {
+    static WRAPPED: RefCell<std::collections::HashMap<(String, u32, u32), Vec<String>>> = RefCell::new(std::collections::HashMap::new());
+}
+
+// um verso que não cabe numa linha vira duas, cortado onde as duas metades ficam mais parecidas
+// (o que ainda passar da largura é cortado com reticências). Medir o texto custa, então o resultado fica guardado
+fn wrapped(text: &str, size: f32, width: f32) -> Vec<String> {
+    let key = (text.to_string(), size.to_bits(), width.to_bits());
+
+    if let Some(found) = WRAPPED.with(|cache| cache.borrow().get(&key).cloned()) {
+        return found;
+    }
+
+    let lines = if text.is_empty() || measured(text, size) <= width {
+        vec![text.to_string()]
+    } else {
+        // onde cortar: depois de um espaço; sem espaços (japonês, por exemplo), entre quaisquer letras
+        let spaces: Vec<usize> = text.char_indices().filter(|(_, c)| c.is_whitespace()).map(|(at, c)| at + c.len_utf8()).filter(|at| *at < text.len()).collect();
+        let cuts: Vec<usize> = if spaces.is_empty() { text.char_indices().map(|(at, _)| at).filter(|at| *at > 0).collect() } else { spaces };
+
+        cuts.into_iter()
+            .map(|at| (text[..at].trim_end().to_string(), text[at..].trim_start().to_string()))
+            .filter(|(first, second)| !first.is_empty() && !second.is_empty())
+            .min_by(|a, b| {
+                let worst = |pair: &(String, String)| measured(&pair.0, size).max(measured(&pair.1, size));
+
+                worst(a).total_cmp(&worst(b))
+            })
+            .map_or_else(|| vec![text.to_string()], |(first, second)| vec![first, second])
+    };
+
+    WRAPPED.with(|cache| {
+        let mut cache = cache.borrow_mut();
+
+        if cache.len() > 96 {
+            cache.clear();
+        }
+
+        cache.insert(key, lines.clone());
+    });
+
+    lines
 }
 
 // a letra numa janela de `slots` linhas (`before` delas acima da atual), com a rolagem entre as trocas.
-// Cada linha tem a mesma fonte; a atual se destaca pela opacidade. `None` quando não há letra
-// para mostrar (a tela volta ao espectro)
-fn lyric_scroll(player: &amane::MediaPlayer, before: i64, slots: i64, size: f32, row: f32, width: f32, height: f32) -> Option<Rectangle> {
+// Cada linha tem a mesma fonte; a atual se destaca pela opacidade. Um verso comprido ocupa duas linhas
+// (`line` é a altura de cada uma), e as de cima e de baixo se afastam para dar lugar. `None` quando não
+// há letra para mostrar (a tela volta ao espectro)
+#[allow(clippy::too_many_arguments)]
+fn lyric_scroll(player: &amane::MediaPlayer, before: i64, slots: i64, size: f32, row: f32, line: f32, width: f32, height: f32) -> Option<Rectangle> {
     let title = player.title();
     let artist = player.artist();
 
@@ -474,7 +527,7 @@ fn lyric_scroll(player: &amane::MediaPlayer, before: i64, slots: i64, size: f32,
         Found::Instrumental => {
             let text = crate::lang::tr("♪ Instrumental");
 
-            return Some(window.align_child(Center, Center).child(sung(&text, size, width, row, 1.0)));
+            return Some(window.align_child(Center, Center).child(sung(&text, size, width, row)));
         }
 
         Found::Lines(lines) => lines,
@@ -500,28 +553,58 @@ fn lyric_scroll(player: &amane::MediaPlayer, before: i64, slots: i64, size: f32,
     let first = -before - 1;
     let last = slots - before;
 
-    let rows = (first..=last)
+    let verses: Vec<Vec<String>> = (first..=last)
         .map(|offset| {
             let text = usize::try_from(current + offset).ok().and_then(|index| lines.get(index)).map_or("", |line| line.text.as_str());
 
-            let opacity = match offset {
-                0 => 1.0 - 0.55 * left,
-                -1 => 0.45 + 0.55 * left,
-                _ if offset < -1 => 0.45 * left,
-                _ if offset == last => 0.45 * (1.0 - left),
-                _ => 0.45,
-            };
-
-            Box::new(sung(text, size, width, row, opacity)) as Box<dyn Widget>
+            wrapped(text, size, width)
         })
         .collect();
 
-    // em repouso a linha escondida fica acima da janela; recém-trocada, tudo está um passo abaixo
-    let top = (height - slots as f32 * row) / 2.0 - row + left * row;
+    let heights: Vec<f32> = verses.iter().map(|verse| if verse.len() > 1 { line * 2.0 } else { row }).collect();
 
-    let column = Rectangle::new().width(width).height(row * (last - first + 1) as f32).translate(0.0, top).child(Column::new(rows));
+    // a linha atual fica sempre no mesmo lugar; as outras se empilham a partir dela
+    let anchor = (-first) as usize;
+    let mut tops = vec![0.0_f32; verses.len()];
 
-    Some(window.align_child(Start, Start).child(column))
+    tops[anchor] = (height - slots as f32 * row) / 2.0 + before as f32 * row;
+
+    for index in anchor + 1..verses.len() {
+        tops[index] = tops[index - 1] + heights[index - 1];
+    }
+
+    for index in (0..anchor).rev() {
+        tops[index] = tops[index + 1] - heights[index];
+    }
+
+    // recém-trocada, tudo está abaixo do repouso pela altura da linha que acabou de sair
+    let shift = left * heights[anchor - 1];
+
+    let layers: Vec<Box<dyn Widget>> = verses
+        .iter()
+        .enumerate()
+        .map(|(index, verse)| {
+            let offset = first + index as i64;
+            let top = tops[index] + shift;
+
+            let base = match offset {
+                0 => 1.0 - 0.55 * left,
+                -1 => 0.45 + 0.55 * left,
+                _ if offset < -1 => 0.45 * left,
+                _ => 0.45,
+            };
+
+            // quem está saindo ou entrando pela borda da janela some aos poucos, em vez de aparecer cortado ao meio
+            let visible = ((height - top) / heights[index]).clamp(0.0, 1.0).min(((top + heights[index]) / heights[index]).clamp(0.0, 1.0));
+
+            let each = if verse.len() > 1 { line } else { row };
+            let rows = verse.iter().map(|text| Box::new(sung(text, size, width, each)) as Box<dyn Widget>).collect();
+
+            Box::new(Rectangle::new().width(width).height(heights[index]).opacity(base * visible).translate(0.0, top).child(Column::new(rows))) as Box<dyn Widget>
+        })
+        .collect();
+
+    Some(window.child(Rectangle::new().width(width).height(height).child(amane::Stack::new(layers))))
 }
 
 // as barras do cava como camada de fundo: baixas, para a letra continuar legível por cima
@@ -529,7 +612,7 @@ const BACKDROP: f32 = 0.3;
 
 // no menu compacto, no lugar do espectro: a linha atual e a próxima
 fn lyric_strip(player: &amane::MediaPlayer) -> Option<Rectangle> {
-    let text = lyric_scroll(player, 0, 2, LYRIC_COMPACT, 18.0, 424.0 - 32.0, 36.0)?;
+    let text = lyric_scroll(player, 0, 2, LYRIC_COMPACT, 18.0, 18.0, 424.0 - 32.0, 36.0)?;
 
     let card = Rectangle::new()
         .width(424.0)
@@ -552,7 +635,7 @@ fn lyric_strip(player: &amane::MediaPlayer) -> Option<Rectangle> {
 
 // no menu completo, no lugar das barras: a anterior, a atual e a próxima
 fn lyric_area(player: &amane::MediaPlayer) -> Option<Rectangle> {
-    let text = lyric_scroll(player, 1, 3, LYRIC_COMPLETE, 25.0, C_SPECTRUM, C_BARS_HEIGHT)?;
+    let text = lyric_scroll(player, 1, 3, LYRIC_COMPLETE, 25.0, 20.0, C_SPECTRUM, C_BARS_HEIGHT)?;
 
     let area = Rectangle::new().width(C_SPECTRUM).height(C_BARS_HEIGHT);
 
