@@ -399,29 +399,6 @@ pub fn context(monitor: &amane::Monitor) -> LayerWindow {
     window.child(if context.kind == ContextKind::Search { views::context_search(monitor, &context) } else { views::context_menu(monitor, &context) })
 }
 
-// o guia de boas-vindas: uma janela por monitor, cobrindo a tela; fechada, não recebe o mouse
-pub fn hello(_monitor: &amane::Monitor) -> LayerWindow {
-    crate::typography::enter(crate::typography::Surface::Menus);
-    let hello = crate::hello::Hello::read();
-
-    let window = LayerWindow::new()
-        .width(Full)
-        .height(Full)
-        .layer(Layer::Overlay)
-        .space(Zone::Ignore)
-        .namespace("hououin-hello")
-        .keyboard(if hello.active() { Keyboard::Exclusive } else { Keyboard::None })
-        .on_key(crate::hello::key);
-
-    if !hello.visible() {
-        return window.click_through().child(Rectangle::new().width(Parent).height(Parent));
-    }
-
-    let window = if hello.active() { window } else { window.click_through() };
-
-    window.child(views::hello_card(&hello))
-}
-
 // o papel de parede: uma janela atrás de tudo (transparente enquanto não há um escolhido)
 pub fn background(monitor: &amane::Monitor) -> LayerWindow {
     crate::typography::enter(crate::typography::Surface::Menus);

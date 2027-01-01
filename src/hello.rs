@@ -1,6 +1,7 @@
-// o guia de boas-vindas: aparece sozinho na primeira vez, mostra o que o shell achou de estranho no
-// sistema (outro servidor de notificações, outro agente polkit, o Noctalia rodando...) e sugere atalhos.
-// Nada é alterado sem a pessoa pedir; ele pode ser reaberto em Ajustes > Sobre ou com `amane ipc call hello`.
+// o guia de boas-vindas: uma janela comum (que se move, flutua ou vai para o tiling como qualquer outra),
+// aberta sozinha na primeira vez. Cada verificação do sistema tem a sua página, com o que fazer quando
+// falta algo (e o comando pronto para copiar). Só o agente polkit tem um interruptor aqui; o resto o guia
+// apenas mostra. Pode ser reaberto em Ajustes > Sobre ou com `amane ipc call hello`.
 use std::fs;
 use std::path::Path;
 use std::thread;
@@ -9,14 +10,13 @@ use std::time::Duration;
 use amane::{Key, Service};
 
 use crate::deps;
-use crate::motion::Glide;
 use crate::polkit::AgentState;
 use crate::settings::{self, Settings};
 use crate::sysbus::{self, Out};
 
-// o tempo da abertura e da saída; "velocidade" e "reduzir movimento" dos ajustes valem aqui também
-const OPENING: Duration = Duration::from_millis(280);
-const LEAVING: Duration = Duration::from_millis(180);
+// o nome da janela para o amane
+pub const WINDOW: &str = "hello";
+
 // quanto esperar na partida, para o resto do shell já ter subido (o agente polkit, o servidor de notificações)
 const DELAY: Duration = Duration::from_secs(3);
 
@@ -24,13 +24,17 @@ const DELAY: Duration = Duration::from_secs(3);
 pub enum Step {
     #[default]
     Welcome,
-    Checks,
+    Compositor,
+    Notifications,
+    Polkit,
+    Programs,
+    Services,
     Keys,
     Done,
 }
 
 impl Step {
-    pub const ALL: [Step; 4] = [Step::Welcome, Step::Checks, Step::Keys, Step::Done];
+    pub const ALL: [Step; 8] = [Step::Welcome, Step::Compositor, Step::Notifications, Step::Polkit, Step::Programs, Step::Services, Step::Keys, Step::Done];
 
     pub fn index(self) -> usize {
         Self::ALL.iter().position(|step| *step == self).unwrap_or(0)
@@ -38,6 +42,18 @@ impl Step {
 
     fn at(index: usize) -> Step {
         Self::ALL[index.min(Self::ALL.len() - 1)]
+    }
+
+    // a posição da verificação desta página em `evaluate`
+    pub fn check(self) -> Option<usize> {
+        match self {
+            Step::Compositor => Some(0),
+            Step::Notifications => Some(1),
+            Step::Polkit => Some(2),
+            Step::Programs => Some(3),
+            Step::Services => Some(4),
+            _ => None,
+        }
     }
 }
 
@@ -58,39 +74,15 @@ pub struct Check {
 
 #[derive(Default)]
 pub struct Hello {
-    pub open: bool,
     pub step: Step,
     pub checks: Vec<Check>,
+    // o que a última verificação achou, para as páginas listarem o que tem e o que falta
+    pub facts: Option<Facts>,
     pub scanning: bool,
     // o que aconteceu com o arquivo de atalhos
     pub keys_note: Option<String>,
-    // 0 quando acabou de abrir, 1 quando já está no lugar
-    appear: Option<Glide>,
-    leaving: bool,
-}
-
-impl Hello {
-    pub fn opened(&self) -> f32 {
-        self.appear.as_ref().map_or(1.0, Glide::value)
-    }
-
-    // desenhado na tela: aberto, ou ainda sumindo
-    pub fn visible(&self) -> bool {
-        self.open && (!self.leaving || self.opened() > 0.001)
-    }
-
-    // aberto de verdade: recebe clique e tecla
-    pub fn active(&self) -> bool {
-        self.open && !self.leaving
-    }
-
-    fn animate(&mut self, to: f32, time: Duration) {
-        let from = self.opened();
-        let mut glide = Glide::new(from).duration(time.mul_f32(Settings::read().motion()));
-
-        glide.to(to);
-        self.appear = Some(glide);
-    }
+    // quanto a página foi rolada para baixo, para janelas baixas ou estreitas
+    pub scroll: f32,
 }
 
 impl Service for Hello {
@@ -114,46 +106,36 @@ pub fn start() {
 
         if !Settings::read().flag("hello_done") {
             open();
+            // é uma janela que a pessoa pode fechar pelo botão dela: abrir uma vez já conta como visto
+            settings::set("hello_done", true);
         }
     });
 }
 
+// abrir de novo com a janela já aberta não faz nada; a verificação é refeita
 pub fn open() {
     {
         let mut hello = Hello::write();
 
-        if hello.active() {
-            return;
-        }
-
-        hello.open = true;
-        hello.leaving = false;
         hello.step = Step::Welcome;
         hello.keys_note = None;
-        // aparece do nada, não de onde estava
-        hello.appear = Some(Glide::new(0.0));
-        hello.animate(1.0, OPENING);
+        hello.scroll = 0.0;
     }
+
+    amane::open_window(WINDOW, crate::views::hello_window);
 
     rescan();
 }
 
-// fechar (por "agora não" ou por concluir) conta como visto: ele não volta sozinho
 pub fn close() {
-    if !Hello::read().active() {
-        return;
-    }
-
-    settings::set("hello_done", true);
-
-    let mut hello = Hello::write();
-
-    hello.leaving = true;
-    hello.animate(0.0, LEAVING);
+    amane::close_window(WINDOW);
 }
 
 pub fn go(step: Step) {
-    Hello::write().step = step;
+    let mut hello = Hello::write();
+
+    hello.step = step;
+    hello.scroll = 0.0;
 }
 
 pub fn next() {
@@ -172,11 +154,14 @@ pub fn back() {
     go(Step::at(step.index().saturating_sub(1)));
 }
 
-pub fn key(key: Key) {
-    if !Hello::read().active() {
-        return;
-    }
+// a roda do mouse: `max` é até onde a página desta janela pode rolar
+pub fn scroll(delta: f32, max: f32) {
+    let mut hello = Hello::write();
 
+    hello.scroll = (hello.scroll + delta).clamp(0.0, max.max(0.0));
+}
+
+pub fn key(key: Key) {
     match key {
         Key::Escape => close(),
         Key::Right | Key::Enter => next(),
@@ -187,15 +172,22 @@ pub fn key(key: Key) {
 
 // amane ipc call hello
 pub fn ipc(_: &[String]) -> String {
-    if Hello::read().active() {
-        close();
+    open();
 
-        String::from("fechado")
-    } else {
-        open();
+    String::from("aberto")
+}
 
-        String::from("aberto")
-    }
+// liga ou desliga o agente polkit daqui mesmo (ele vem desligado); a verificação é refeita quando ele tiver subido
+pub fn toggle_polkit() {
+    let on = Settings::read().flag("polkit_agent");
+
+    settings::set("polkit_agent", !on);
+    crate::polkit::sync();
+
+    thread::spawn(|| {
+        thread::sleep(Duration::from_millis(1500));
+        rescan();
+    });
 }
 
 pub fn set_language(choice: &str) {
@@ -218,11 +210,13 @@ pub fn rescan() {
     }
 
     thread::spawn(|| {
-        let checks = evaluate(&gather());
+        let facts = gather();
+        let checks = evaluate(&facts);
 
         let mut hello = Hello::write();
 
         hello.checks = checks;
+        hello.facts = Some(facts);
         hello.scanning = false;
     });
 }
@@ -242,7 +236,6 @@ pub enum Owner {
 pub struct Facts {
     pub notifications: Owner,
     pub polkit: AgentState,
-    pub noctalia: bool,
     pub umbriel: bool,
     // (programa, para que serve) dos que faltam
     pub missing_programs: Vec<(&'static str, &'static str)>,
@@ -251,13 +244,91 @@ pub struct Facts {
 }
 
 // programa e para que o hououin o usa
-const PROGRAMS: [(&str, &str); 6] = [
+pub const PROGRAMS: [(&str, &str); 6] = [
     ("curl", "clima"),
     ("grim", "captura de tela"),
     ("slurp", "captura de uma região"),
     ("wl-copy", "área de transferência"),
     ("pactl", "volume e microfone"),
     ("pkill", "reiniciar programas"),
+];
+
+// serviço, para que o hououin o usa
+pub const SERVICES: [(&str, &str); 4] = [("NetworkManager", "rede"), ("BlueZ", "bluetooth"), ("UPower", "bateria"), ("PipeWire", "som")];
+
+// o pacote do Arch que traz cada programa de apoio
+fn package(program: &str) -> &'static str {
+    match program {
+        "curl" => "curl",
+        "grim" => "grim",
+        "slurp" => "slurp",
+        "wl-copy" => "wl-clipboard",
+        "pactl" => "libpulse",
+        "pkill" => "procps-ng",
+        _ => "",
+    }
+}
+
+// o comando do Arch para instalar os programas de apoio que faltam
+pub fn programs_command(missing: &[(&'static str, &'static str)]) -> Option<String> {
+    let packages: Vec<&str> = missing.iter().map(|(program, _)| package(program)).filter(|name| !name.is_empty()).collect();
+
+    if packages.is_empty() { None } else { Some(format!("sudo pacman -S {}", packages.join(" "))) }
+}
+
+// os comandos do Arch para instalar e ligar os serviços que faltam (o PipeWire é do usuário, o resto do sistema)
+pub fn services_commands(missing: &[(&'static str, &'static str)]) -> Vec<String> {
+    let mut system: Vec<&str> = Vec::new();
+    let mut units: Vec<&str> = Vec::new();
+    let mut commands = Vec::new();
+
+    for (service, _) in missing {
+        match *service {
+            "NetworkManager" => {
+                system.push("networkmanager");
+                units.push("NetworkManager");
+            }
+            "BlueZ" => {
+                system.push("bluez");
+                system.push("bluez-utils");
+                units.push("bluetooth");
+            }
+            "UPower" => {
+                system.push("upower");
+                units.push("upower");
+            }
+            _ => {}
+        }
+    }
+
+    if missing.iter().any(|(service, _)| *service == "PipeWire") {
+        system.extend(["pipewire", "pipewire-pulse", "wireplumber"]);
+    }
+
+    if !system.is_empty() {
+        commands.push(format!("sudo pacman -S {}", system.join(" ")));
+    }
+
+    if !units.is_empty() {
+        commands.push(format!("sudo systemctl enable --now {}", units.join(" ")));
+    }
+
+    if missing.iter().any(|(service, _)| *service == "PipeWire") {
+        commands.push(String::from("systemctl --user enable --now pipewire pipewire-pulse wireplumber"));
+    }
+
+    commands
+}
+
+// instalar o Umbriel: pelo repositório do Arch, pela versão de desenvolvimento (AUR) ou compilando do git
+pub const UMBRIEL_ARCH: &str = "sudo pacman -S umbriel";
+pub const UMBRIEL_AUR: &str = "yay -S umbriel-git";
+pub const UMBRIEL_GIT: [&str; 5] = [
+    "git clone https://github.com/noctalia-dev/umbriel.git",
+    "cd umbriel",
+    "just configure release /usr/local",
+    "just release",
+    "sudo meson install -C build-release --no-rebuild",
 ];
 
 pub fn evaluate(facts: &Facts) -> Vec<Check> {
@@ -325,17 +396,6 @@ pub fn evaluate(facts: &Facts) -> Vec<Check> {
         },
     });
 
-    checks.push(if facts.noctalia {
-        Check {
-            title: "Noctalia",
-            detail: tr("O Noctalia está rodando: barra, papel de parede, bloqueio ou notificações podem aparecer em dobro.").into_owned(),
-            level: Level::Warn,
-            command: None,
-        }
-    } else {
-        Check { title: "Noctalia", detail: tr("Sem o Noctalia rodando, nada aparece em dobro.").into_owned(), level: Level::Ok, command: None }
-    });
-
     checks.push(if facts.missing_programs.is_empty() {
         Check { title: "Programas de apoio", detail: tr("Todos os programas opcionais estão instalados.").into_owned(), level: Level::Ok, command: None }
     } else {
@@ -366,28 +426,15 @@ pub fn evaluate(facts: &Facts) -> Vec<Check> {
 }
 
 fn gather() -> Facts {
-    let (missing_programs, noctalia) = (PROGRAMS.iter().filter(|(program, _)| !deps::has(program)).copied().collect(), process_running("noctalia"));
+    let missing_programs = PROGRAMS.iter().filter(|(program, _)| !deps::has(program)).copied().collect();
 
     Facts {
         notifications: notification_owner(),
         polkit: crate::polkit::Polkit::read().state.clone(),
-        noctalia,
         umbriel: crate::umbriel::reachable(),
         missing_programs,
         missing_services: missing_services(),
     }
-}
-
-// algum processo cujo nome (comm) começa com isto
-fn process_running(prefix: &str) -> bool {
-    let Ok(entries) = fs::read_dir("/proc") else {
-        return false;
-    };
-
-    entries
-        .flatten()
-        .filter(|entry| entry.file_name().to_string_lossy().bytes().all(|byte| byte.is_ascii_digit()))
-        .any(|entry| fs::read_to_string(entry.path().join("comm")).is_ok_and(|name| name.trim().starts_with(prefix)))
 }
 
 fn session_address() -> Option<String> {
@@ -544,7 +591,6 @@ mod tests {
         Facts {
             notifications: Owner::Us,
             polkit: AgentState::Active,
-            noctalia: false,
             umbriel: true,
             missing_programs: Vec::new(),
             missing_services: Vec::new(),
@@ -555,9 +601,9 @@ mod tests {
     fn a_clean_system_has_nothing_to_warn_about() {
         let checks = evaluate(&quiet());
 
-        assert_eq!(checks.len(), 6);
+        assert_eq!(checks.len(), 5);
         assert!(checks.iter().all(|check| check.level == Level::Ok));
-        assert_eq!(summary(&checks), (6, 0));
+        assert_eq!(summary(&checks), (5, 0));
     }
 
     #[test]
@@ -575,13 +621,12 @@ mod tests {
         let checks = evaluate(&Facts {
             notifications: Owner::Nobody,
             polkit: AgentState::Conflict,
-            noctalia: true,
             umbriel: false,
             missing_programs: vec![("grim", "captura de tela")],
             missing_services: vec![("BlueZ", "bluetooth")],
         });
 
-        assert_eq!(summary(&checks), (0, 6));
+        assert_eq!(summary(&checks), (0, 5));
         assert!(checks.iter().any(|check| check.detail.contains("grim")));
         assert!(checks.iter().any(|check| check.detail.contains("BlueZ")));
     }
@@ -627,6 +672,23 @@ mod tests {
     fn steps_walk_forward_and_stop_at_the_ends() {
         assert_eq!(Step::at(0), Step::Welcome);
         assert_eq!(Step::at(99), Step::Done);
-        assert_eq!(Step::Keys.index(), 2);
+        assert_eq!(Step::Keys.index(), 6);
+        // cada verificação tem uma página, e só ela
+        let pages: Vec<usize> = Step::ALL.iter().filter_map(|step| step.check()).collect();
+
+        assert_eq!(pages, vec![0, 1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn the_install_commands_name_the_arch_packages() {
+        assert_eq!(programs_command(&[]), None);
+        assert_eq!(programs_command(&[("wl-copy", "área de transferência"), ("pactl", "som")]).as_deref(), Some("sudo pacman -S wl-clipboard libpulse"));
+
+        let commands = services_commands(&[("BlueZ", "bluetooth"), ("PipeWire", "som")]);
+
+        assert_eq!(commands[0], "sudo pacman -S bluez bluez-utils pipewire pipewire-pulse wireplumber");
+        assert_eq!(commands[1], "sudo systemctl enable --now bluetooth");
+        assert_eq!(commands[2], "systemctl --user enable --now pipewire pipewire-pulse wireplumber");
+        assert!(services_commands(&[]).is_empty());
     }
 }

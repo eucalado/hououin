@@ -2,7 +2,7 @@
 mod controls;
 mod pages;
 
-pub use controls::{button, Style};
+pub use controls::{button, button_width, Style};
 
 use amane::{
     Service, Center, Color, Column, End, Padding, Parent, Pointer, Rectangle, Row, Scroll, Stack, Start, Widget, children,

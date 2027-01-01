@@ -38,7 +38,7 @@ pub use wallpaper::{
 };
 pub use volume::view as volume;
 pub use card::card;
-pub use hello::card as hello_card;
+pub use hello::window as hello_window;
 pub use context::{menu as context_menu, search as context_search, shown as context_shown};
 pub use floating::view as floating;
 pub use panel::{complete as menu_complete, view as panel};

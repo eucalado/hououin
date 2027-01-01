@@ -108,8 +108,6 @@ fn main() {
         .window(pill::tray_menu)
         // o menu de contexto da área de trabalho e a busca rápida
         .window_per_monitor(pill::context)
-        // o guia de boas-vindas da primeira execução
-        .window_per_monitor(pill::hello)
         .ipc("overview", state::ipc_panel)
         .ipc("panel", state::ipc_panel)
         .ipc("control", state::ipc_control)
