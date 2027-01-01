@@ -16,6 +16,7 @@ mod integrations;
 mod greeter_export;
 mod hello;
 mod lyrics;
+mod nightlight;
 mod typography;
 mod hover;
 mod icons;
@@ -110,7 +111,7 @@ fn main() {
         .window_per_monitor(pill::context)
         .ipc("overview", state::ipc_panel)
         .ipc("panel", state::ipc_panel)
-        .ipc("control", state::ipc_control)
+        .ipc("control", state::ipc_panel)
         .ipc("umbriel", state::ipc_umbriel)
         .ipc("settings", state::ipc_settings)
         .ipc("toggle-launcher", state::ipc_launcher)

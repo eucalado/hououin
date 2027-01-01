@@ -148,7 +148,7 @@ pub fn open_settings_home() {
 
 pub fn open_control() {
     close();
-    state::open(Tab::Sound);
+    state::open(Tab::Overview);
 }
 
 // ---------- busca rápida ----------

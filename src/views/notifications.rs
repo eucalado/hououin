@@ -2,88 +2,14 @@
 use crate::hover::Press;
 use std::path::PathBuf;
 
-use amane::{Center, Column, End, Image, Padding, Pointer, Rectangle, Row, Scroll, Service, Start, Urgency, Widget, children};
+use amane::{Center, Column, End, Image, Padding, Pointer, Rectangle, Row, Start, Urgency, Widget, children};
 
 use super::label;
-use crate::notify::{self, Entry, History};
-use crate::state::{self, Shell};
+use crate::notify::{self, Entry};
 use crate::theme;
 use crate::tray;
 
-const ROWS: usize = 3;
 pub(super) const ROW: f32 = 50.0;
-
-pub fn view(shell: &Shell) -> Rectangle {
-    let history = History::read();
-
-    let count = if history.items.is_empty() {
-        String::from("Notificações")
-    } else {
-        format!("{} ({})", crate::lang::tr("Notificações"), history.items.len())
-    };
-
-    let clear = Rectangle::new()
-        .width(64.0)
-        .height(24.0)
-        .radius(theme::full_radius(24.0))
-        .fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
-        .cursor(Pointer)
-        .press_over(theme::chip_shell(theme::surface()), |_| notify::clear())
-        .align_child(Center, Center)
-        .child(label("Limpar", 11.0).color(theme::muted()));
-
-    let mut header: Vec<Box<dyn Widget>> = vec![Box::new(
-        Rectangle::new()
-            .width(if history.items.is_empty() { 424.0 } else { 350.0 })
-            .height(24.0)
-            .align_child(Start, Center)
-            .child(label(&count, 13.0)),
-    )];
-
-    if !history.items.is_empty() {
-        header.push(Box::new(clear));
-    }
-
-    let mut rows: Vec<Box<dyn Widget>> = history
-        .items
-        .iter()
-        .skip(shell.notes_first)
-        .take(ROWS)
-        .map(|entry| Box::new(row(entry)) as Box<dyn Widget>)
-        .collect();
-
-    if rows.is_empty() {
-        let message = if history.server {
-            "Nenhuma notificação"
-        } else {
-            "Outro programa (Noctalia, mako, dunst) está com as notificações"
-        };
-
-        rows.push(Box::new(
-            Rectangle::new()
-                .width(424.0)
-                .height(120.0)
-                .align_child(Center, Center)
-                .child(label(message, 12.0).color(theme::muted())),
-        ));
-    }
-
-    Rectangle::new()
-        .width(424.0)
-        .height(224.0)
-        .on_scroll(scroll)
-        .child(
-            Column::new(children![
-                Row::new(header).align(Center),
-                Column::new(rows).gap(3.0),
-            ])
-            .gap(6.0),
-        )
-}
-
-fn scroll(scroll: Scroll) {
-    state::scroll_notes(if scroll.y > 0.0 { 1 } else { -1 });
-}
 
 pub(super) fn row(entry: &Entry) -> Rectangle {
     let id = entry.id;

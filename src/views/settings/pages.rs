@@ -68,7 +68,7 @@ fn fonts(page: &mut Page) {
     let surfaces = [("settings", "Ajustes"), ("menus", "Menus"), ("overview", "Overview")];
     let surfaces: Vec<(String, String)> = surfaces.iter().map(|&(value, name)| (value.to_string(), crate::lang::tr(name).into_owned())).collect();
 
-    controls::dropdown(page, "font_surface", "Superfície", "Escolha onde o tamanho e a espessura abaixo valem: Ajustes, Menus (painel, lançador, música, calendário, controle) ou Overview", &surfaces);
+    controls::dropdown(page, "font_surface", "Superfície", "Escolha onde o tamanho e a espessura abaixo valem: Ajustes, Menus (lançador, música, calendário) ou Overview (a primeira aba)", &surfaces);
 
     controls::slider(
         page,
@@ -142,7 +142,7 @@ fn appearance(page: &mut Page) {
         page,
         "menu_style",
         "Aparência dos menus",
-        "Completa: abas com ícones, thumb no lançador, player e control center com mais recursos. Compacta: a versão enxuta",
+        "Completa: abas com ícones, thumb no lançador, player e overview com mais recursos. Compacta: a versão enxuta",
         &[("complete", "Completa"), ("compact", "Compacta")],
     );
 

@@ -82,31 +82,26 @@ pub enum SettingsPage {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
+    // a primeira aba: a hora, o player, os botões e os mostradores
     Overview,
-    // o menu do Umbriel: um painel à parte, como a overview
+    // o menu do Umbriel: um painel à parte, mais largo
     Umbriel,
     Apps,
     Music,
     Calendar,
-    Sound,
-    // só pelo sino: não tem botão entre as abas
-    Notifications,
 }
 
-// as áreas do control center (a ordem é a dos botões)
+// as páginas que os botões da overview abrem (a ordem é a dos botões)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {
     Notifications,
     Clipboard,
-    Wallpaper,
-    Mixer,
     Network,
-    Session,
+    Mixer,
 }
 
 impl Section {
-    pub const ALL: [Section; 6] =
-        [Section::Notifications, Section::Clipboard, Section::Wallpaper, Section::Mixer, Section::Network, Section::Session];
+    pub const ALL: [Section; 4] = [Section::Notifications, Section::Clipboard, Section::Network, Section::Mixer];
 
     pub fn index(self) -> usize {
         Self::ALL.iter().position(|s| *s == self).unwrap_or(0)
@@ -131,7 +126,10 @@ pub struct Shell {
     pub mixer_input: bool,
     // a gaveta aberta no control center
     pub drawer: Drawer,
-    // a área do control center à vista, a anterior e a rolagem entre elas
+    // a overview mostra a página de um botão no lugar de todo o corpo (`detail`); a página à vista,
+    // a anterior e a rolagem entre elas (ou de volta à overview)
+    pub detail: bool,
+    pub detail_previous: bool,
     pub section: Section,
     pub section_previous: Section,
     pub section_slide: Glide,
@@ -172,9 +170,6 @@ pub struct Shell {
     pub volume_device: String,
     // notificações que chegaram e ainda não foram vistas
     pub unread: u32,
-    // a primeira linha mostrada no histórico
-    pub notes_first: usize,
-
     // seletor de wallpaper: o escolhido e a animação do carrossel (em cartões)
     pub wall_index: usize,
     pub wall_slide: Glide,
@@ -229,6 +224,8 @@ impl Service for Shell {
             selected: 0,
             mixer_input: false,
             drawer: Drawer::Closed,
+            detail: false,
+            detail_previous: false,
             section: Section::Mixer,
             section_previous: Section::Mixer,
             section_slide: Glide::new(1.0),
@@ -253,7 +250,6 @@ impl Service for Shell {
             osd: None,
             volume_device: String::new(),
             unread: 0,
-            notes_first: 0,
             wall_index: 0,
             wall_slide: Glide::new(0.0),
             browse: None,
@@ -306,8 +302,9 @@ impl Shell {
     // troca de aba; com o menu já aberto, o conteúdo rola para a esquerda
     fn go(&mut self, tab: Tab) {
         if tab != self.tab {
-            // de ou para a overview o painel muda de largura: só o fade, sem rolar
-            let apart = [tab, self.tab].iter().any(|tab| matches!(tab, Tab::Overview | Tab::Umbriel));
+            // de ou para o Umbriel o painel muda de largura; com os menus compactos, a overview também muda de
+            // altura: só o fade, sem rolar
+            let apart = [tab, self.tab].iter().any(|tab| tab == &Tab::Umbriel || (tab == &Tab::Overview && !views::menu_complete()));
 
             if self.panel && !apart {
                 self.previous = self.tab;
@@ -368,8 +365,6 @@ impl Shell {
             Mode::Alert => metrics::ALERT_WIDTH,
             Mode::Wallpaper => metrics::WALLPAPER_WIDTH,
             Mode::Panel if self.settings => metrics::SETTINGS_WIDTH,
-            // a overview é um painel à parte: mesma altura dos menus, mais larga
-            Mode::Panel if self.tab == Tab::Overview => metrics::OVERVIEW_WIDTH,
             Mode::Panel if self.tab == Tab::Umbriel => metrics::UMBRIEL_WIDTH,
             Mode::Panel => metrics::PANEL_WIDTH,
             // cinco botões de 48, quatro vãos de 10 e as bordas
@@ -385,7 +380,8 @@ impl Shell {
             Mode::Alert => metrics::ALERT_HEIGHT,
             Mode::Panel if self.settings => metrics::SETTINGS_HEIGHT,
             Mode::Panel if self.tab == Tab::Umbriel => metrics::UMBRIEL_HEIGHT,
-            Mode::Panel if views::menu_complete() => metrics::PANEL_TALL,
+            // a overview tem a altura dos menus completos, qualquer que seja a aparência
+            Mode::Panel if views::menu_complete() || self.tab == Tab::Overview => metrics::PANEL_TALL,
             Mode::Panel => metrics::PANEL_HEIGHT,
             Mode::Session => metrics::SESSION_HEIGHT,
             Mode::Polkit => metrics::POLKIT_HEIGHT,

@@ -133,7 +133,7 @@ pub(super) fn volume() -> Rectangle {
         .radius(theme::round_pill(12.0))
         .fill(theme::chip_pill(theme::surface()))
         .cursor(Pointer)
-        .on_click(|_| if state::still() { state::open(Tab::Sound) })
+        .on_click(|_| if state::still() { state::open_section(state::Section::Mixer) })
         .align_child(Center, Center)
         .child(row);
 
@@ -259,7 +259,7 @@ pub(super) fn bell_button(unread: u32) -> Rectangle {
         .radius(BUTTON / 2.0)
         .fill(theme::chip_pill(theme::surface()))
         .cursor(Pointer)
-        .on_click(|_| if state::still() { state::open(Tab::Notifications) })
+        .on_click(|_| if state::still() { state::open_section(state::Section::Notifications) })
         .align_child(Center, Center)
         .child(super::bell(color))
 }

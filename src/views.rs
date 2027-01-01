@@ -30,7 +30,7 @@ mod workspaces;
 
 pub use alert::view as alert;
 pub use osd::{view as osd, width as osd_width};
-pub use notifications::{bell, view as notifications};
+pub use notifications::bell;
 pub use toast::view as toast;
 pub use wallpaper::{
     BUILTIN as WALLPAPER_BUILTIN, THEME_ROWS as WALLPAPER_THEME_ROWS, theme_rows as wallpaper_theme_rows,

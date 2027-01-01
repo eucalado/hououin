@@ -10,11 +10,10 @@ pub const ALERT_WIDTH: f32 = 360.0;
 pub const ALERT_TOAST_WIDTH: f32 = 420.0;
 pub const ALERT_HEIGHT: f32 = 64.0;
 
-// menus: compacto, e completo (mais alto); a overview é mais larga que os outros
+// menus: compacto, e completo (mais alto); a overview sempre tem a altura do completo
 pub const PANEL_WIDTH: f32 = 460.0;
 pub const PANEL_HEIGHT: f32 = 300.0;
 pub const PANEL_TALL: f32 = 340.0;
-pub const OVERVIEW_WIDTH: f32 = 728.0;
 pub const UMBRIEL_WIDTH: f32 = 560.0;
 pub const UMBRIEL_HEIGHT: f32 = 262.0;
 
@@ -41,7 +40,7 @@ pub const POLKIT_HEIGHT: f32 = 128.0;
 // as relações que as telas supõem: se alguém mudar um número e quebrar uma delas, a compilação para aqui
 const _: () = {
     assert!(PANEL_TALL > PANEL_HEIGHT);
-    assert!(OVERVIEW_WIDTH > PANEL_WIDTH);
+    assert!(UMBRIEL_WIDTH > PANEL_WIDTH);
     assert!(REST_UNREAD_WIDTH > REST_WIDTH);
     assert!(ALERT_TOAST_WIDTH > ALERT_WIDTH);
 };

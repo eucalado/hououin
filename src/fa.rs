@@ -73,4 +73,7 @@ icons! {
     SNOWFLAKE = "solid/snowflake";
     CLOUD_BOLT = "solid/cloud-bolt";
     ETHERNET = "solid/ethernet";
+    BELL_SLASH = "solid/bell-slash";
+    CAMERA = "solid/camera";
+    BLUETOOTH = "brands/bluetooth-b";
 }

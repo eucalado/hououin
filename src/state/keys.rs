@@ -110,28 +110,16 @@ pub(super) fn panel_key(tab: Tab, key: Key) {
                 Key::Enter | Key::Space => reset_month(),
                 _ => {}
             },
-            Tab::Notifications => match key {
-                Key::Up => scroll_notes(-1),
-                Key::Down => scroll_notes(1),
-                _ => {}
-            },
-            Tab::Sound if views::menu_complete() => control_key(key),
-            Tab::Sound => match key {
+            // numa página da overview: Tab e 1 a 4 trocam de página, e cada página tem as suas teclas
+            Tab::Overview if Shell::read().detail => control_key(key),
+            // o início da overview: 1 a 4 abrem a página de cada botão
+            Tab::Overview => match key {
+                Key::Character(digit @ '1'..='4') => pick_section(Section::ALL[digit as usize - '1' as usize]),
                 Key::Up => nudge_volume(VOLUME_STEP),
                 Key::Down => nudge_volume(-VOLUME_STEP),
-                Key::Enter | Key::Space | Key::Character('m') => toggle_master_mute(),
-                Key::Tab if views::menu_complete() => step_section(1),
-                Key::Tab => {
-                    let input = Shell::read().mixer_input;
-
-                    show_input(!input);
-                }
-                // a gaveta do que está selecionado (saída ou entrada)
-                Key::Character('e') => {
-                    let input = Shell::read().mixer_input;
-
-                    toggle_drawer(if input { Drawer::Input } else { Drawer::Output });
-                }
+                Key::Enter | Key::Space => Media::play_pause(),
+                Key::Character('n') => Media::next(),
+                Key::Character('p') => Media::previous(),
                 _ => {}
             },
             // visão geral e música: o player e o volume
@@ -172,7 +160,7 @@ pub(super) fn master_channel() -> Option<mixer::Channel> {
     let input = {
         let shell = Shell::read();
 
-        shell.mode == Mode::Panel && shell.tab == Tab::Sound && shell.mixer_input
+        shell.mode == Mode::Panel && shell.tab == Tab::Overview && shell.detail && shell.section == Section::Mixer && shell.mixer_input
     };
 
     let mixer = Mixer::read();
@@ -219,8 +207,6 @@ fn section_len(section: Section) -> usize {
     match section {
         Section::Notifications => notify::History::read().items.len(),
         Section::Clipboard => crate::clipboard::history().0.len(),
-        Section::Wallpaper => Wallpaper::read().files.len(),
-        Section::Session => Session::ALL.len(),
         Section::Network => network::Network::read().access_points.len(),
         Section::Mixer => 0,
     }
@@ -232,7 +218,7 @@ fn control_key(key: Key) {
     // trocar de área
     let jump = match key {
         Key::Tab => Some((section.index() + 1) % Section::ALL.len()),
-        Key::Character(digit @ '1'..='6') => Some(digit as usize - '1' as usize),
+        Key::Character(digit @ '1'..='4') => Some(digit as usize - '1' as usize),
         _ => None,
     };
 
@@ -241,12 +227,10 @@ fn control_key(key: Key) {
 
         pick_section(target);
 
-        // no papel de parede a marca começa na imagem atual
-        let start = if target == Section::Wallpaper { Wallpaper::read().position() } else { 0 };
         let mut shell = Shell::write();
 
         shell.cc_keys = true;
-        shell.cc_cursor = start;
+        shell.cc_cursor = 0;
         return;
     }
 
@@ -299,8 +283,8 @@ fn list_key(section: Section, key: Key) {
         Key::Home => next = 0,
         Key::End => next = total.saturating_sub(1),
         Key::Up | Key::Down => {
-            // a primeira tecla só mostra a marca; no papel de parede ela cai no atual
-            next = if section == Section::Wallpaper { Wallpaper::read().position() } else { cursor };
+            // a primeira tecla só mostra a marca
+            next = cursor;
         }
         _ => {}
     }
@@ -344,18 +328,6 @@ fn act_on(section: Section, cursor: usize) {
         Section::Clipboard => {
             if let Some(text) = crate::clipboard::history().0.get(cursor) {
                 crate::clipboard::copy(text);
-            }
-        }
-        Section::Wallpaper => {
-            let path = Wallpaper::read().files.get(cursor).cloned();
-
-            if let Some(path) = path {
-                wallpaper::apply(path);
-            }
-        }
-        Section::Session => {
-            if let Some(action) = Session::ALL.get(cursor).copied() {
-                choose(action);
             }
         }
         Section::Network => {

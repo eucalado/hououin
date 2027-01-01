@@ -3,19 +3,19 @@ use amane::{Center, Column, Padding, Parent, Pointer, Rectangle, Row, Stack, Sta
 
 use crate::hover::Press;
 use crate::motion;
-use super::{calendar, control, label, launcher, notifications, overview, player, settings, umbriel};
+use super::{calendar, label, launcher, overview, player, settings, umbriel};
 use crate::state::{self, Shell, Tab};
 use crate::theme;
 use crate::typography::{self, Surface};
 
 const TABS: [(Tab, &str); 4] = [
+    (Tab::Overview, "overview"),
     (Tab::Apps, "launcher"),
     (Tab::Music, "media"),
     (Tab::Calendar, "calendar"),
-    (Tab::Sound, "control"),
 ];
 
-const TAB_NAMES: [&str; 4] = ["Apps", "Música", "Calendário", "Controles"];
+const TAB_NAMES: [&str; 4] = ["Overview", "Apps", "Música", "Calendário"];
 
 const BODY_WIDTH: f32 = 424.0;
 const BODY_HEIGHT: f32 = 224.0;
@@ -43,8 +43,6 @@ fn content(tab: Tab, shell: &Shell) -> Rectangle {
         Tab::Umbriel => umbriel::view(),
         Tab::Music => player::view(),
         Tab::Calendar => calendar::view(shell),
-        Tab::Sound => control::view(shell),
-        Tab::Notifications => notifications::view(shell),
     }
 }
 
@@ -77,18 +75,8 @@ pub fn view(shell: &Shell) -> Rectangle {
     let current = shell.tab;
 
     // a letra do painel (abas e cabeçalho incluídos) segue os ajustes da superfície que está aberta
-    typography::enter(if shell.settings {
-        Surface::Settings
-    } else if current == Tab::Overview {
-        Surface::Overview
-    } else {
-        Surface::Menus
-    });
+    typography::enter(if shell.settings { Surface::Settings } else { Surface::Menus });
 
-    // a overview é um painel à parte: sem cabeçalho de abas
-    if current == Tab::Overview && !shell.settings {
-        return overview::view(shell);
-    }
     if current == Tab::Umbriel && !shell.settings {
         return umbriel::view();
     }
@@ -218,7 +206,6 @@ fn complete_content(tab: Tab, shell: &Shell) -> Rectangle {
         Tab::Apps => launcher::complete(&shell.query, shell.selected),
         Tab::Music => player::complete(),
         Tab::Calendar => calendar::complete(shell),
-        Tab::Sound | Tab::Notifications => control::complete(shell),
         Tab::Overview => overview::view(shell),
         Tab::Umbriel => umbriel::view(),
     };
@@ -231,7 +218,7 @@ fn complete_view(shell: &Shell) -> Rectangle {
     let current = shell.tab;
     let inner = BODY_WIDTH;
 
-    let index = TABS.iter().position(|&(tab, _)| tab == current || (current == Tab::Notifications && tab == Tab::Sound)).unwrap_or(0);
+    let index = TABS.iter().position(|&(tab, _)| tab == current).unwrap_or(0);
 
     // um traço curto sob a aba atual, que desliza de uma para a outra
     let start = (inner - COMPLETE_CELL * TABS.len() as f32) / 2.0;
@@ -303,7 +290,7 @@ fn complete_view(shell: &Shell) -> Rectangle {
         .child(Column::new(vec![Box::new(header) as Box<dyn Widget>, Box::new(body)]).gap(8.0).align(Center))
 }
 
-// os ícones das abas: entrar na caixa (lançador), tocar, calendário e mixer
+// os ícones das abas: controles (overview), entrar na caixa (lançador), tocar e calendário
 fn tab_icon(tab: Tab, color: amane::Color) -> Rectangle {
     let icon = match tab {
         Tab::Apps => crate::fa::RIGHT_TO_BRACKET,

@@ -4,7 +4,7 @@
 
 # hououin
 
-A whole shell inside a pill, built with [beefsizzle's fork](https://github.com/beefsizzle/amane) of [amane](https://github.com/MystiaFin/amane): workspaces, clock, music, notifications, a launcher, a control center, lock screen, wallpaper and settings, all reached through one pill at the top of the screen.
+A whole shell inside a pill, built with [beefsizzle's fork](https://github.com/beefsizzle/amane) of [amane](https://github.com/MystiaFin/amane): workspaces, clock, music, notifications, a launcher, an overview with quick controls, lock screen, wallpaper and settings, all reached through one pill at the top of the screen.
 
 > Greeter: the exchange directory is `/run/hououin-greeter/incoming` (or `$HOUOUIN_GREETER_INCOMING`) and the expected sync program is `hououin-greeter-sync`, which publishes to `/var/lib/hououin-greeter/live/`.
 
@@ -90,8 +90,7 @@ When one is missing, the place where it shows up says so instead of staying empt
 | wheel over the clock | app menu |
 | wheel over the music | player |
 | Esc, × or click outside | closes the panel |
-| `amane ipc call overview` | opens or closes the overview (`panel` is the old name) |
-| `amane ipc call control` | opens or closes the control center |
+| `amane ipc call overview` | opens or closes the overview, the first tab (`panel` and `control` are the old names and still work) |
 | `amane ipc call umbriel` | opens or closes the Umbriel menu |
 | `amane ipc call toggle-launcher` | opens or closes the program launcher |
 | `amane ipc call media` | opens or closes the music menu (with an argument, `play-pause`, `next` and `previous` are the media keys) |
@@ -164,10 +163,9 @@ In Settings > Appearance, "Menu look": **Complete** (default) or **Compact** (th
 
 In the complete one the panel is 460 × 340 and:
 
-- the tabs are small icons (launcher, music, calendar, control); only the current one shows its name, over a short line that slides;
+- the tabs are small icons (overview, launcher, music, calendar); only the current one shows its name, over a short line that slides;
 - music is a single card with the cover, title, progress bar, previous/play/next and the spectrum; calendar shows the month (arrows or wheel) beside today's weather and the next three days;
 - the launcher starts with a strip of the current wallpaper, with a light veil on top; the wallpaper and settings buttons sit over it;
-- the control center has six buttons (notifications, clipboard, wallpaper, mixer, network, session), a mini player with a settings button, and the area below slides to the content of the button. Tab cycles through the areas from the keyboard.
 - the clipboard needs the `wl-clipboard` package (`wl-paste`/`wl-copy`); the history starts when the shell starts and only keeps text. Clicking an entry copies it back; the x deletes only that entry (the system's current selection doesn't change) and "Clear all" empties the shell's history.
 
 ## OSD on the pill
@@ -183,9 +181,9 @@ System events show up on the pill for ~1.8 s and it goes back to the clock (clic
 
 With the mouse on the pill or a menu open, the OSD doesn't show (the event is already in view); a text alert or notification on screen isn't interrupted by it.
 
-### Keyboard in the control center (complete look)
+### Keyboard in the overview pages
 
-`Tab` moves to the next area and `1` to `6` go straight to one (notifications, clipboard, wallpaper, mixer, network, session). In the area's list, `↑`/`↓` move through the rows (the first key shows the marker), `Enter` acts on the row (open the notification, copy the item, apply the wallpaper, choose the session action), `Backspace` or `x` delete the entry, `c` clears the list. In the mixer, `↑`/`↓` change the volume, `m` toggles mute, `i` switches between output and input and `e` opens the drawer. In the network area, `↑`/`↓` and `Enter` pick a network (the active one disconnects; a saved or open one joins directly; a new one with a password asks for it, `Enter` confirms and `Esc` gives up), `Backspace` or `x` forget the saved network, `s` looks for new networks and `w` turns Wi-Fi on and off. `←`/`→` still switch the panel's tabs.
+On the overview itself, `1` to `4` open the page of a button (notifications, clipboard, network, sound). Inside a page, `Esc` goes back to the overview (the next `Esc` closes the menu), `Tab` moves to the next page and `1` to `4` go straight to one. In the page's list, `↑`/`↓` move through the rows (the first key shows the marker), `Enter` acts on the row (open the notification, copy the item), `Backspace` or `x` delete the entry, `c` clears the list. In the mixer, `↑`/`↓` change the volume, `m` toggles mute, `i` switches between output and input and `e` opens the drawer. In the network area, `↑`/`↓` and `Enter` pick a network (the active one disconnects; a saved or open one joins directly; a new one with a password asks for it, `Enter` confirms and `Esc` gives up), `Backspace` or `x` forget the saved network, `s` looks for new networks and `w` turns Wi-Fi on and off. `←`/`→` still switch the panel's tabs.
 
 ### Programs the shell depends on
 
@@ -193,20 +191,19 @@ With the mouse on the pill or a menu open, the OSD doesn't show (the event is al
 
 ## Panel
 
-The colors are in `theme.rs`. The menu panel has four tabs, centered and always in the same place: `launcher`, `media`, `calendar` (calendar and weather) and `control` (the control center, below), all 460×300, plus the wallpaper and settings buttons.
+The colors are in `theme.rs`. The menu panel has four tabs, centered and always in the same place: `overview` (the first one), `launcher`, `media` and `calendar` (calendar and weather), plus the wallpaper and settings buttons. The panel is 460 wide; the overview is always 340 high, even with the compact look.
 
-The **control center** (the `control` tab, formerly the mixer) brings together in one place: the network card (name, signal and Wi-Fi switch, through `nmcli`/NetworkManager), the notifications card (the latest one, how many are unread, "Clear"; clicking opens the history) and the output and input bars. On each bar the icon mutes and the ▾ arrow opens a drawer in place of the two cards: for output, the applications playing (the volume of each); for input, all the audio inputs (tapping one makes it the default). Keyboard: ↑/↓ volume, Tab switches output/input, `e` opens the drawer, Enter/Space/`m` mutes.
+The **overview** (`amane ipc call overview`, also `panel` and `control`, or a click on the pill) brings the old overview and control center together in one tab. The mouse wheel over the clock still opens the launcher. It has:
 
-The **overview is a separate panel**, with no tab header: it opens in the same place as the menus, with the same height (300) and 728 wide. It opens through `amane ipc call overview` (or `panel`) and by a click on the pill; the mouse wheel over the clock still opens the launcher. Inside it:
+- the time, the weather and the profile, over the current wallpaper darkened; clicking the time or the weather opens the `calendar`, clicking the profile opens Settings > About;
+- the player: the cover (clicking it opens the program that is playing, through MPRIS `Raise`; failing that, the player's `.desktop`), previous, play/pause, next, the progress bar and the spectrum. The cover used as the card's background is blurred, so the title stays readable;
+- six buttons: **notifications**, **clipboard**, **network**, **Bluetooth** (only the button for now: it stays dimmed and does nothing), **screenshot** (a region, with `grim` and `slurp`; the menu closes first) and **sound**;
+- three vertical bars: screen brightness (dimmed and without response when the system has no backlight to change), microphone and volume (dragging or the wheel changes the level, the icon below mutes);
+- the **moon** turns the night light on and off: it runs `gammastep` (or `wlsunset`) at 3500 K and stops it when turned off, so one of them has to be installed and the compositor has to support `wlr-gamma-control`; without them the moon stays dimmed;
+- the **bell** is do not disturb (the same setting as Settings > Notifications): notifications go to the history without showing on the pill;
+- the CPU, memory and temperature gauges (the temperature comes from `/sys/class/hwmon` and shows `--` without a sensor), and at the bottom the session menu, the Umbriel menu, the wallpaper picker and Settings.
 
-- clicking the time or the weather opens the `calendar`;
-- clicking the profile opens Settings > About;
-- clicking the cover opens the program that is playing (MPRIS `Raise`; failing that, the player's `.desktop`);
-- previous, play/pause and next, and the progress bar, work right there;
-- only two sound bars, output and input: dragging or the wheel changes the level, clicking the icon mutes;
-- the wallpaper and settings buttons sit in the bottom corner.
-
-The temperature comes from `/sys/class/hwmon` and disappears (`--`) without a sensor. User photo: `~/.face`, otherwise the initial.
+The buttons (notifications, clipboard, network and sound) change the whole body of the menu to their page, with a back button (the tabs stay on top). Those pages are the old control center areas: the notifications history (with "Clear"), the clipboard history, the network (name, signal, Wi-Fi switch and the list of networks, through `nmcli`/NetworkManager) and the output and input bars, where the ▾ arrow opens a drawer: for output, the applications playing (the volume of each); for input, all the audio inputs (tapping one makes it the default).
 
 The image icon at the top opens the wallpaper picker when you rest the mouse on it. In the picker, clicking an empty area goes back to the panel; arrows and Enter choose and apply.
 
@@ -217,9 +214,9 @@ With a menu open, the keyboard belongs to the shell: `Esc` closes; `←`/`→` s
 | Where | Keys |
 |---|---|
 | launcher | `↑`/`↓`/`Tab` choose, `Enter` opens |
-| overview and media | `↑`/`↓` volume, `Enter`/`Space` play/pause, `n` next, `p` previous |
+| overview and media | `↑`/`↓` volume, `Enter`/`Space` play/pause, `n` next, `p` previous (on the overview, `1` to `4` open the pages) |
 | calendar | `↑`/`↓` month, `Enter` back to today |
-| sound (the panel's settings tab) | `↑`/`↓` volume, `Enter`/`m` mute, `Tab` output/input |
+| a page of the overview | see "Keyboard in the overview pages" above |
 | session menu | arrows/`Tab` choose, `Enter` activates (twice confirms) |
 | settings | `↑`/`↓` switch page, `Enter` applies |
 | wallpaper | `←`/`→` choose, `Enter` applies |
@@ -257,9 +254,9 @@ Warnings and errors (a dropped bus, a program that didn't open, a shader that wa
 
 ## Wi-Fi
 
-In the complete control center, the network area lists the networks in range (the active one first, then the strongest signal; several antennas of the same network become one row), with each one's state: `connected`, `saved`, `password` (protected and still without a profile), or the reason for the last failure (`wrong password`, `network out of range`, `timed out`). Clicking joins the network, or disconnects if it's the active one; the `x` forgets a saved network; **Scan** looks for new networks (the area also scans when it opens). A new network with a password opens a field in the area itself, with the password as dots and `esc / enter` below; "Connecting to …" shows while NetworkManager joins the network.
+On the overview's network page, the list shows the networks in range (the active one first, then the strongest signal; several antennas of the same network become one row), with each one's state: `connected`, `saved`, `password` (protected and still without a profile), or the reason for the last failure (`wrong password`, `network out of range`, `timed out`). Clicking joins the network, or disconnects if it's the active one; the `x` forgets a saved network; **Scan** looks for new networks (the area also scans when it opens). A new network with a password opens a field in the area itself, with the password as dots and `esc / enter` below; "Connecting to …" shows while NetworkManager joins the network.
 
-Everything goes through `nmcli`, which was already used for the state. The password goes through `nmcli --ask`'s input, not the command line (which any program can read in `/proc`), and it isn't kept by the shell: only NetworkManager keeps it, in the network's profile. If the attempt on a new network fails, the profile NetworkManager created is deleted, so a wrong password doesn't stay saved. On a computer without a Wi-Fi adapter, the area shows only the cable connection (name, state and IPv4 address) with a **Disconnect**/**Connect** button (`Enter` on the keyboard), and the Wi-Fi switch appears dimmed and unresponsive. Hidden networks, 802.1X (companies and universities) and VPN aren't handled here; in the compact control center card there is only the Wi-Fi switch.
+Everything goes through `nmcli`, which was already used for the state. The password goes through `nmcli --ask`'s input, not the command line (which any program can read in `/proc`), and it isn't kept by the shell: only NetworkManager keeps it, in the network's profile. If the attempt on a new network fails, the profile NetworkManager created is deleted, so a wrong password doesn't stay saved. On a computer without a Wi-Fi adapter, the area shows only the cable connection (name, state and IPv4 address) with a **Disconnect**/**Connect** button (`Enter` on the keyboard), and the Wi-Fi switch appears dimmed and unresponsive. Hidden networks, 802.1X (companies and universities) and VPN aren't handled here.
 
 The state is re-read when NetworkManager says something changed (the `PropertiesChanged` signal on D-Bus), and as a safeguard every 30 s; the signal strength, which changes all the time, is worth one read every 10 s. If the bus doesn't answer, it goes back to asking every 4 s.
 
@@ -391,7 +388,7 @@ The pill draws the wallpaper in a background window; turn off Noctalia's wallpap
 
 ### Desktop context menu
 
-A right click on the desktop (the wallpaper) opens a small menu at the pointer, with the top half of the wallpaper as its header: **launch app** (a search bar in the middle of the screen with the results below it, the same search as the launcher; ↑ ↓ choose, Enter opens, Esc closes), **wallpaper**, **create theme** (Settings > Colors), **control center**, **widgets** (Settings > Floating widgets) and **settings**. It follows the theme. It stays open until you click outside it with the left button or change workspace; a right click somewhere else on the desktop closes it and opens another one there. Because the wallpaper window now receives clicks, a click on the bare desktop reaches the shell instead of the compositor.
+A right click on the desktop (the wallpaper) opens a small menu at the pointer, with the top half of the wallpaper as its header: **launch app** (a search bar in the middle of the screen with the results below it, the same search as the launcher; ↑ ↓ choose, Enter opens, Esc closes), **wallpaper**, **create theme** (Settings > Colors), **overview**, **widgets** (Settings > Floating widgets) and **settings**. It follows the theme. It stays open until you click outside it with the left button or change workspace; a right click somewhere else on the desktop closes it and opens another one there. Because the wallpaper window now receives clicks, a click on the bare desktop reaches the shell instead of the compositor.
 
 ## Fullscreen
 
@@ -429,7 +426,7 @@ The icons are licensed CC BY 4.0, so the attribution in `THIRD-PARTY-NOTICES.md`
 
 ## Ideas for 0.2
 
-Outside the scope of 0.1.0, and without a real test for lack of hardware: battery, brightness and Bluetooth (`amane` already provides `Battery`, `Brightness` and `Bluetooth`), night light (depends on `wlr-gamma-control` in the compositor) and an hourly weather forecast.
+Outside the scope of 0.1.0, and without a real test for lack of hardware: battery, the Bluetooth page (the overview has only its button; `amane` already provides `Bluetooth` and `Battery`), the brightness bar (it works with a backlight that logind lets the session change) and an hourly weather forecast. The night light depends on `gammastep` or `wlsunset` and on `wlr-gamma-control` in the compositor.
 
 ## Where the files live
 

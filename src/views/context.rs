@@ -114,7 +114,7 @@ pub fn menu(monitor: &amane::Monitor, context: &Context) -> Rectangle {
         Box::new(item(crate::fa::ROCKET, "lançar app", context::search, 0, opened)) as Box<dyn Widget>,
         Box::new(item(crate::fa::IMAGE, "papel de parede", context::open_wallpaper_settings, 1, opened)),
         Box::new(item(crate::fa::PALETTE, "criar tema", context::open_colors_settings, 2, opened)),
-        Box::new(item(crate::fa::SLIDERS, "controle central", context::open_control, 3, opened)),
+        Box::new(item(crate::fa::SLIDERS, "visão geral", context::open_control, 3, opened)),
         Box::new(item(crate::fa::SHAPES, "widgets", context::open_widgets_settings, 4, opened)),
         Box::new(Rectangle::new().width(1.0).height(SEPARATION)),
         Box::new(item(crate::fa::GEAR, "ajustes", context::open_settings_home, 5, opened)),

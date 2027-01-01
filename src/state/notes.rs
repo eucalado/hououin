@@ -9,7 +9,7 @@ pub fn notified(entry: Entry, unread: u32) {
         shell.unread = unread;
 
         // com o histórico na tela, já está visto
-        let seen = shell.panel && !shell.settings && (shell.tab == Tab::Notifications || (shell.tab == Tab::Sound && shell.section == Section::Notifications));
+        let seen = shell.panel && !shell.settings && (shell.tab == Tab::Overview && shell.detail && shell.section == Section::Notifications);
 
         let (toasts, seconds) = {
             let settings = Settings::read();
@@ -40,17 +40,6 @@ pub fn set_unread(unread: u32) {
 
     shell.unread = unread;
     shell.sync();
-}
-
-// a roda do mouse no histórico
-pub fn scroll_notes(step: isize) {
-    let count = notify::History::read().items.len();
-    let mut shell = Shell::write();
-
-    shell.notes_first = shell
-        .notes_first
-        .saturating_add_signed(step)
-        .min(count.saturating_sub(1));
 }
 
 // ---------- papel de parede ----------

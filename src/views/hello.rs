@@ -408,7 +408,7 @@ fn done(page: &mut Page, hello: &Hello) {
         page.gap(8.0);
     }
 
-    page.text("Um clique direito na área de trabalho abre o menu rápido: lançar app, papel de parede, tema, central de controle e ajustes.", 13.0, false);
+    page.text("Um clique direito na área de trabalho abre o menu rápido: lançar app, papel de parede, tema, visão geral e ajustes.", 13.0, false);
     page.gap(8.0);
     page.text("Este guia fica em Ajustes, Sobre, e abre com amane ipc call hello. O README tem a lista completa de comandos.", 13.0, false);
 }

@@ -2,26 +2,34 @@
 use super::*;
 
 pub fn open(tab: Tab) {
-    let was_bell = tab == Tab::Notifications;
+    open_at(tab, None);
+}
+
+// abre a overview já na página de um botão (o sino e o volume da pílula)
+pub fn open_section(section: Section) {
+    open_at(Tab::Overview, Some(section));
+}
+
+fn open_at(tab: Tab, page: Option<Section>) {
+    let was_bell = page == Some(Section::Notifications);
 
     // o menu abre com a busca vazia, a não ser que a opção de lembrar esteja ligada
     let remember = Settings::read().flag("launcher_remember_query");
-
-    // no visual completo o sino e o volume abrem áreas do control center
-    let tab = if tab == Tab::Notifications && views::menu_complete() { Tab::Sound } else { tab };
 
     let mut shell = Shell::write();
 
     shell.go(tab);
 
-    if views::menu_complete() && tab == Tab::Sound {
-        let wanted = if was_bell { Section::Notifications } else { Section::Mixer };
+    // sem página pedida, a overview abre no início
+    shell.detail = page.is_some();
+    shell.detail_previous = shell.detail;
+    shell.section_slide = Glide::new(1.0);
+    shell.cc_cursor = 0;
+    shell.cc_keys = false;
 
-        shell.section = wanted;
-        shell.section_previous = wanted;
-        shell.section_slide = Glide::new(1.0);
-        shell.cc_cursor = 0;
-        shell.cc_keys = false;
+    if let Some(section) = page {
+        shell.section = section;
+        shell.section_previous = section;
     }
 
     if !remember {
@@ -33,7 +41,6 @@ pub fn open(tab: Tab) {
     shell.panel = true;
     shell.session_menu = false;
     shell.wallpaper_menu = false;
-    shell.notes_first = 0;
     shell.sync();
 
     drop(shell);
@@ -130,6 +137,18 @@ pub fn escape() {
 
     if finding {
         find_stop();
+        return;
+    }
+
+    // numa página da overview, Esc volta ao início; o próximo fecha
+    let back = {
+        let shell = Shell::read();
+
+        shell.mode == Mode::Panel && shell.tab == Tab::Overview && shell.detail && !shell.settings
+    };
+
+    if back {
+        back_to_overview();
         return;
     }
 
@@ -302,16 +321,18 @@ pub fn toggle_drawer(drawer: Drawer) {
     shell.drawer = if shell.drawer == drawer { Drawer::Closed } else { drawer };
 }
 
-// um botão do control center: a área nova desliza para dentro
+// um botão da overview: a página nova toma o lugar de todo o corpo, deslizando para dentro
 pub fn pick_section(section: Section) {
     {
         let mut shell = Shell::write();
 
-        if shell.section == section {
+        if shell.detail && shell.section == section {
             return;
         }
 
+        shell.detail_previous = shell.detail;
         shell.section_previous = shell.section;
+        shell.detail = true;
         shell.section = section;
         shell.section_slide = Glide::new(0.0).duration(motion(SLIDE));
         shell.section_slide.to(1.0);
@@ -326,17 +347,32 @@ pub fn pick_section(section: Section) {
         notify::mark_read();
     }
 
-    // ao abrir a área de rede, procura redes novas
+    // ao abrir a página de rede, procura redes novas
     if section == Section::Network {
         crate::network::scan();
     }
 }
 
-pub fn step_section(step: isize) {
-    let current = Shell::read().section.index() as isize;
-    let next = (current + step).rem_euclid(Section::ALL.len() as isize) as usize;
+// o botão de voltar: a página sai e a overview volta
+pub fn back_to_overview() {
+    {
+        let mut shell = Shell::write();
 
-    pick_section(Section::ALL[next]);
+        if !shell.detail {
+            return;
+        }
+
+        shell.detail_previous = true;
+        shell.section_previous = shell.section;
+        shell.detail = false;
+        shell.section_slide = Glide::new(0.0).duration(motion(SLIDE));
+        shell.section_slide.to(1.0);
+        shell.confirm = None;
+        shell.cc_cursor = 0;
+        shell.cc_keys = false;
+    }
+
+    crate::network::cancel_ask();
 }
 
 pub fn show_input(input: bool) {
@@ -345,13 +381,13 @@ pub fn show_input(input: bool) {
 
 // as setas passam de menu em menu (para o lado, em volta)
 pub fn step_tab(step: isize) {
-    const ORDER: [Tab; 4] = [Tab::Apps, Tab::Music, Tab::Calendar, Tab::Sound];
+    const ORDER: [Tab; 4] = [Tab::Overview, Tab::Apps, Tab::Music, Tab::Calendar];
 
     let current = {
         let shell = Shell::read();
 
-        // a overview não faz parte da fila de abas
-        if shell.mode != Mode::Panel || shell.settings || matches!(shell.tab, Tab::Overview | Tab::Umbriel) {
+        // o menu do Umbriel não faz parte da fila de abas; numa página da overview as setas são da página
+        if shell.mode != Mode::Panel || shell.settings || shell.tab == Tab::Umbriel || (shell.tab == Tab::Overview && shell.detail) {
             return;
         }
 
@@ -412,7 +448,7 @@ pub fn run_verb(command: launcher::Verb) {
         Command::Settings => open_settings(SettingsPage::User),
         Command::Colors => open_settings(SettingsPage::Colors),
         Command::Wallpaper => open_wallpaper(),
-        Command::Mixer => open(Tab::Sound),
+        Command::Mixer => open_section(Section::Mixer),
         Command::Lock => {
             close();
             crate::lock::start();

@@ -520,10 +520,9 @@ pub fn summary(checks: &[Check]) -> (usize, usize) {
 // ---------- atalhos ----------
 
 // (atalho, argumentos do `amane ipc call`, para que serve)
-pub const KEYS: [(&str, &str, &str); 14] = [
+pub const KEYS: [(&str, &str, &str); 13] = [
     ("Mod+Space", "toggle-launcher", "abrir o launcher"),
     ("Mod+Tab", "panel", "visão geral"),
-    ("Mod+C", "control", "central de controle"),
     ("Mod+S", "settings", "ajustes"),
     ("Mod+M", "media", "menu de música"),
     ("Mod+Shift+C", "calendar", "calendário e clima"),

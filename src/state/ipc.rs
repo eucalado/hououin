@@ -35,23 +35,6 @@ pub fn ipc_umbriel(_: &[String]) -> String {
     }
 }
 
-// amane ipc call control: o control center (rede, avisos e som)
-pub fn ipc_control(_: &[String]) -> String {
-    let showing = {
-        let shell = Shell::read();
-
-        shell.mode == Mode::Panel && shell.tab == Tab::Sound && !shell.settings
-    };
-
-    if showing {
-        close();
-        String::from("fechado")
-    } else {
-        open(Tab::Sound);
-        String::from("aberto")
-    }
-}
-
 // amane ipc call toggle-launcher: o lançador de programas
 pub fn ipc_launcher(_: &[String]) -> String {
     let showing = {

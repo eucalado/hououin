@@ -1,5 +1,5 @@
-// control center: rede, notificações, saída e entrada de som, com gavetas que abrem e fecham
-use amane::{Audio, Cap, Center, Color, Column, Image, Point, Pointer, Rectangle, Row, ScrollArea, Service, Start, Widget, children};
+// as páginas que os botões da overview abrem: notificações, área de transferência, rede e som (com gavetas que abrem e fecham)
+use amane::{Audio, Cap, Center, Color, Column, Point, Pointer, Rectangle, Row, ScrollArea, Service, Start, Widget, children};
 use crate::glyph::{Arc, Canvas, Shape};
 
 use crate::hover::Press;
@@ -10,67 +10,14 @@ use super::peek::speaker;
 use crate::mixer::{self, Mixer};
 use crate::network::{self, Link, Network};
 use crate::notify::{self, History};
-use crate::state::{self, Drawer, Shell, Tab};
+use crate::state::{self, Drawer, Shell};
 use crate::theme;
 
 const WIDTH: f32 = 424.0;
-const HEIGHT: f32 = 224.0;
-// a fileira dos dois cartões, ou a gaveta no lugar dela
-const TOP: f32 = 104.0;
-const SLIDER_ROW: f32 = 48.0;
-const GAP: f32 = 10.0;
-const HALF: f32 = (WIDTH - GAP) / 2.0;
-
-pub fn view(shell: &Shell) -> Rectangle {
-    let audio = Audio::read();
-
-    let upper = match shell.drawer {
-        Drawer::Closed => Row::new(children![wifi(), notifications()]).gap(GAP).into_widget(),
-        Drawer::Output => drawer_apps(false).into_widget(),
-        Drawer::Input => drawer_inputs().into_widget(),
-    };
-
-    let output = slider_row(
-        speaker(audio.muted()),
-        audio.volume(),
-        audio.muted(),
-        Audio::set_volume,
-        Audio::toggle_mute,
-        Drawer::Output,
-        shell.drawer == Drawer::Output,
-        SLIDER_ROW,
-    );
-
-    let input = slider_row(
-        mic(if audio.microphone_muted() { theme::muted() } else { theme::text() }),
-        audio.microphone_volume(),
-        audio.microphone_muted(),
-        Audio::set_microphone_volume,
-        Audio::toggle_microphone_mute,
-        Drawer::Input,
-        shell.drawer == Drawer::Input,
-        SLIDER_ROW,
-    );
-
-    Rectangle::new()
-        .width(WIDTH)
-        .height(HEIGHT)
-        .child(Column::new(vec![upper, Box::new(output), Box::new(input)]).gap(GAP))
-}
 
 // um cartão do mesmo estilo do resto
 fn card(width: f32, height: f32) -> Rectangle {
     Rectangle::new().width(width).height(height).radius(theme::card_radius()).fill(theme::chip_shell(theme::surface())).border(theme::outline_width(), theme::outline())
-}
-
-trait Boxed {
-    fn into_widget(self) -> Box<dyn Widget>;
-}
-
-impl<T: Widget + 'static> Boxed for T {
-    fn into_widget(self) -> Box<dyn Widget> {
-        Box::new(self)
-    }
 }
 
 // ---------- rede ----------
@@ -131,127 +78,12 @@ fn switch(on: bool, usable: bool) -> Rectangle {
     }
 }
 
-fn wifi() -> Rectangle {
-    wifi_card(HALF, TOP)
-}
-
-fn wifi_card(width: f32, height: f32) -> Rectangle {
-    let network = Network::read();
-
-    let inner = width - 28.0;
-
-    let (icon, title, detail) = if !network.available {
-        (wifi_icon(0, theme::muted(), theme::hover()), String::from("Sem rede"), String::from("NetworkManager não encontrado"))
-    } else if network.has_wifi && !network.wifi_enabled && network.link != Link::Wired {
-        (wifi_icon(0, theme::muted(), theme::hover()), String::from("Wi-Fi desligado"), String::from("Ligue para ver as redes"))
-    } else {
-        match network.link {
-            Link::Wifi => {
-                let lit = match network.signal {
-                    0..=24 => 1,
-                    25..=59 => 2,
-                    _ => 3,
-                };
-
-                (wifi_icon(lit, theme::accent(), theme::hover()), network.name.clone(), format!("{} · {}%", crate::lang::tr("Conectado"), network.signal))
-            }
-            Link::Wired => (cable_icon(theme::accent()), network.name.clone(), String::from("Cabo de rede")),
-            Link::None => (wifi_icon(0, theme::muted(), theme::hover()), String::from("Desconectado"), String::from("Sem conexão")),
-        }
-    };
-
-    let head = Row::new(children![
-        icon,
-        Column::new(children![
-            text(inner - 34.0, 13.0, theme::text(), &title),
-            text(inner - 34.0, 10.0, theme::muted(), &detail),
-        ]),
-    ])
-    .gap(8.0)
-    .align(Center);
-
-    let foot = Row::new(children![
-        Rectangle::new()
-            .width(inner - 46.0)
-            .height(24.0)
-            .align_child(Start, Center)
-            .child(label("Wi-Fi", 11.0).color(theme::muted())),
-        switch(network.wifi_enabled, network.has_wifi),
-    ])
-    .align(Center);
-
-    card(width, height)
-        .padding(amane::Padding { top: 14.0, right: 14.0, bottom: 14.0, left: 14.0 })
-        .child(Column::new(vec![head.into_widget(), Rectangle::new().width(1.0).height(18.0).into_widget(), foot.into_widget()]))
-}
-
 fn text(width: f32, size: f32, color: Color, content: &str) -> Rectangle {
     Rectangle::new()
         .width(width)
         .height(size + 5.0)
         .align_child(Start, Center)
         .child(label(content, size).color(color).elide())
-}
-
-// ---------- notificações ----------
-
-fn notifications() -> Rectangle {
-    let history = History::read();
-    let inner = HALF - 28.0;
-
-    let title = if history.unread > 0 {
-        format!("{} · {}", crate::lang::tr("Notificações"), history.unread)
-    } else {
-        String::from("Notificações")
-    };
-
-    let clear = Rectangle::new()
-        .width(52.0)
-        .height(20.0)
-        .radius(theme::full_radius(20.0))
-        .fill(theme::hover())
-        .cursor(Pointer)
-        .press_over(theme::hover(), |_| notify::clear())
-        .align_child(Center, Center)
-        .child(label("Limpar", 10.0).color(theme::muted()));
-
-    // título e o botão de limpar na mesma linha
-    let mut head: Vec<Box<dyn Widget>> = vec![Box::new(text(
-        if history.items.is_empty() { inner } else { inner - 56.0 },
-        13.0,
-        theme::text(),
-        &title,
-    ))];
-
-    if !history.items.is_empty() {
-        head.push(Box::new(clear));
-    }
-
-    let mut rows: Vec<Box<dyn Widget>> = vec![Box::new(Row::new(head).align(Center))];
-
-    match history.items.first() {
-        Some(entry) => {
-            rows.push(Box::new(Rectangle::new().width(1.0).height(4.0)));
-            rows.push(Box::new(text(inner, 12.0, theme::accent(), &entry.summary)));
-            rows.push(Box::new(text(inner, 10.0, theme::muted(), &notify::plain(&entry.body))));
-            rows.push(Box::new(text(inner, 9.0, theme::muted(), &format!("{} · {}", entry.app, notify::ago(entry.received)))));
-        }
-        None => {
-            rows.push(Box::new(Rectangle::new().width(1.0).height(10.0)));
-            rows.push(Box::new(text(
-                inner,
-                11.0,
-                theme::muted(),
-                if history.server { "Tudo em dia" } else { "Servidor de avisos indisponível" },
-            )));
-        }
-    }
-
-    card(HALF, TOP)
-        .padding(amane::Padding { top: 12.0, right: 14.0, bottom: 10.0, left: 14.0 })
-        .cursor(Pointer)
-        .press_over(theme::chip_shell(theme::surface()), |_| state::open(Tab::Notifications))
-        .child(Column::new(rows).gap(2.0))
 }
 
 // ---------- som ----------
@@ -352,10 +184,6 @@ fn message(content: &str) -> Box<dyn Widget> {
 }
 
 // os aplicativos tocando (ou gravando): a lista que a aba antiga mostrava
-fn drawer_apps(input: bool) -> Rectangle {
-    drawer_apps_in(input, TOP)
-}
-
 fn drawer_apps_in(input: bool, top: f32) -> Rectangle {
     let mixer = Mixer::read();
     let channels = if input { &mixer.input } else { &mixer.output };
@@ -376,10 +204,6 @@ fn drawer_apps_in(input: bool, top: f32) -> Rectangle {
 }
 
 // todas as entradas de áudio; tocar em uma a torna a padrão
-fn drawer_inputs() -> Rectangle {
-    drawer_inputs_in(TOP)
-}
-
 fn drawer_inputs_in(top: f32) -> Rectangle {
     let mixer = Mixer::read();
 
